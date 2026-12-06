@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.5.0 (2026-12-07)
+
+- Verbinding per apparaat uit de Deco's: Kabel, Wifi 2,4/5/6 GHz, IoT of Gast. Ping leest dit elke 30 seconden (alleen lezen) en toont het in de lijst en bij Verbinding in het detailvenster.
+- Router-paneel toont de Deco's met de verbinding tussen de Deco's (dBm). Onder -70 geel, onder -80 rood.
+- Hersteld: zeven iconen (tandwiel, airco, ventilator, hub, laadpaal, vraagteken, zon) en de grafiek van 14 dagen waren sinds 0.2.0 beschadigd door een slordige versie-vervanging. Een test bewaakt dit nu.
+- Vereist DECO_URL en DECO_PASSWORD. Zonder die twee verandert er niets.
+
 ## 0.4.2 (2026-12-07)
 
 - Deco uitlezen toont het verbindingstype leesbaar en meer velden per apparaat.

@@ -30,20 +30,24 @@ class DecoProbe:
     def enabled(self):
         return bool(self.url and self.password)
 
-    def probe(self):
+    def client(self):
         from tplinkrouterc6u import TPLinkDecoClient
+        # De Deco heeft een eigen (zelf ondertekend) certificaat: alleen voor deze lokale verbinding niet controleren.
+        try:
+            return TPLinkDecoClient(self.url, self.password, verify_ssl=False)
+        except TypeError:
+            try:
+                return TPLinkDecoClient(self.url, self.password, self.user, verify_ssl=False)
+            except TypeError:
+                c = TPLinkDecoClient(self.url, self.password)
+                if hasattr(c, "_verify_ssl"):
+                    c._verify_ssl = False
+                return c
+
+    def probe(self):
         out = {}
         with self.lock:
-            # De Deco heeft een eigen (zelf ondertekend) certificaat: alleen voor deze lokale verbinding niet controleren.
-            try:
-                c = TPLinkDecoClient(self.url, self.password, verify_ssl=False)
-            except TypeError:
-                try:
-                    c = TPLinkDecoClient(self.url, self.password, self.user, verify_ssl=False)
-                except TypeError:
-                    c = TPLinkDecoClient(self.url, self.password)
-                    if hasattr(c, "_verify_ssl"):
-                        c._verify_ssl = False
+            c = self.client()
             c.authorize()
             try:
                 try:
@@ -63,3 +67,94 @@ class DecoProbe:
                 except Exception:
                     pass
         return out
+
+
+BAND = {"2G": "2,4 GHz", "5G": "5 GHz", "6G": "6 GHz"}
+NETWERK = {"HOST": "Wifi", "IOT": "IoT", "GUEST": "Gast"}
+
+
+def conn_label(type_name):
+    """WIRED, HOST_5G, IOT_2G, GUEST_6G... naar een korte leesbare tekst."""
+    t = str(type_name or "").upper()
+    if t == "WIRED":
+        return "Kabel"
+    soort, _, band = t.partition("_")
+    if soort in NETWERK:
+        return NETWERK[soort] + (" " + BAND[band] if band in BAND else "")
+    return ""
+
+
+class DecoSource:
+    """Leest elke 30 seconden hoe apparaten verbonden zijn (kabel of wifi) en de Deco-nodes. Alleen lezen."""
+
+    def __init__(self, probe, interval=30.0):
+        self.p, self.interval = probe, interval
+        self.lock = threading.Lock()
+        self.conn, self.nodes, self.error, self.ok = {}, [], "", False
+        self._stop = threading.Event()
+
+    @property
+    def enabled(self):
+        return self.p.enabled
+
+    def start(self):
+        if self.enabled:
+            threading.Thread(target=self._loop, name="deco", daemon=True).start()
+
+    def _loop(self):
+        while not self._stop.is_set():
+            self.refresh()
+            self._stop.wait(self.interval)
+
+    def refresh(self):
+        from .util import norm_mac
+        try:
+            with self.p.lock:
+                c = self.p.client()
+                c.authorize()
+                try:
+                    st = c.get_status()
+                    try:
+                        nodes = c.get_mesh_nodes()
+                    except Exception:
+                        nodes = []
+                finally:
+                    try:
+                        c.logout()
+                    except Exception:
+                        pass
+            conn = {}
+            for d in list(getattr(st, "devices", []) or []):
+                t = getattr(d, "type", None)
+                conn[norm_mac(getattr(d, "macaddr", ""))] = conn_label(getattr(t, "name", t))
+            nl = [{"name": n.name, "master": bool(getattr(n, "is_main_router", False)), "signal": n.signal_5g if n.signal_5g is not None else n.signal_2g,
+                   "status": str(getattr(n, "status", "") or "")} for n in nodes]
+            with self.lock:
+                self.conn, self.nodes, self.error, self.ok = conn, nl, "", True
+        except Exception as e:
+            with self.lock:
+                self.error, self.ok = f"{type(e).__name__}: {e}"[:200], False
+
+    def view(self):
+        with self.lock:
+            return {"enabled": self.enabled, "ok": self.ok, "error": self.error, "conn": dict(self.conn), "nodes": list(self.nodes)}
+
+
+class DemoDeco:
+    enabled = True
+
+    def start(self):
+        pass
+
+    def _conn(self):
+        from .router import DemoSource
+        labels = ["Kabel", "Wifi 5 GHz", "Wifi 6 GHz", "IoT 2,4 GHz", "Wifi 5 GHz", "Kabel"]
+        from .util import norm_mac
+        return {norm_mac(d[0]): labels[i % len(labels)] for i, d in enumerate(DemoSource.DEVICES)}
+
+    def view(self):
+        return {"enabled": True, "ok": True, "error": "",
+                "conn": self._conn(),
+                "nodes": [{"name": "Living Room", "master": True, "signal": None, "status": "connected"},
+                          {"name": "Office", "master": False, "signal": -54, "status": "connected"},
+                          {"name": "Zolder", "master": False, "signal": -85, "status": "connected"}]}

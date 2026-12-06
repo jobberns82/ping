@@ -1,4 +1,5 @@
 import os
+import os
 import tempfile
 import time
 import unittest
@@ -293,6 +294,27 @@ class ServerTests(unittest.TestCase):
         self.assertGreater(c.get("/api/state").get_json()["hold_until"], time.time() + 1000)
         self.assertEqual(c.post("/api/connection", json={"connected": True}).status_code, 200)
         self.assertEqual(c.get("/api/state").get_json()["hold_until"], 0)
+
+    def test_index_html_not_corrupted(self):
+        import re
+        h = open(os.path.join(os.path.dirname(__file__), "..", "ping", "static", "index.html")).read()
+        h = re.sub(r"\?v=[0-9.]+", "", h)
+        self.assertEqual(re.findall(r"\d\.\d\.\d", h), [])   # zo zie je kapotte padgegevens na een slordige vervanging
+        self.assertIn('viewBox="0 0 280 90"', h)
+
+    def test_deco_labels(self):
+        from ping.deco import conn_label
+        self.assertEqual(conn_label("WIRED"), "Kabel")
+        self.assertEqual(conn_label("HOST_5G"), "Wifi 5 GHz")
+        self.assertEqual(conn_label("IOT_2G"), "IoT 2,4 GHz")
+        self.assertEqual(conn_label("GUEST_6G"), "Gast 6 GHz")
+        self.assertEqual(conn_label("raar"), "")
+
+    def test_devices_show_connection(self):
+        c = login(demo_app().test_client())
+        st = c.get("/api/state").get_json()
+        self.assertTrue(any(d["conn"] for d in st["devices"]))
+        self.assertEqual(len(st["deco"]["nodes"]), 3)
 
     def test_import_from_peek(self):
         c = login(demo_app().test_client())

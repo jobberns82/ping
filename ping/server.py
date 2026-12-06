@@ -5,7 +5,7 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from . import __version__
 from .auth import COOKIE, SESSION_SECONDS, Auth
 from .config import Config
-from .deco import DecoProbe
+from .deco import DecoProbe, DecoSource, DemoDeco
 from .oui import Oui
 from .peek import PeekClient
 from .poller import Poller
@@ -40,13 +40,15 @@ def create_app(config=None, start_poller=True):
         peek.ok, peek.url = True, ""
     else:
         source = TplinkSource(cfg.router_url, cfg.router_user, cfg.router_password, cfg.speed_unit)
+    decosrc = DemoDeco() if cfg.demo else DecoSource(deco)
     oui = Oui(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir)
-    poller = Poller(source, store, peek, cfg.poll_seconds, cfg.peek_refresh, oui=oui)
+    poller = Poller(source, store, peek, cfg.poll_seconds, cfg.peek_refresh, oui=oui, deco=decosrc)
     if cfg.demo:
         _seed_demo(poller, store)
     app.config.update(PING_SOURCE=source, PING_OUI=oui, PING_CFG=cfg, PING_AUTH=auth, PING_POLLER=poller, PING_PEEK=peek, PING_STORE=store)
     if start_poller:
         poller.start()
+        decosrc.start()
         if not cfg.demo:
             oui.start()
 
@@ -122,7 +124,7 @@ def create_app(config=None, start_poller=True):
         return jsonify(
             version=__version__, demo=cfg.demo, updated=v["updated"], interval=cfg.poll_seconds, hold_until=poller.hold_until if poller.hold_until > time.time() else 0,
             router={"ok": not v["error"] and bool(v["updated"]), "error": v["error"], **info},
-            deco={"enabled": deco.enabled},
+            deco=decosrc.view() | {"conn": {}},
             peek={"enabled": bool(peek.enabled or cfg.demo), "ok": peek.ok, "error": peek.error, "url": cfg.peek_url},
             totals={"down_bps": sum(d["down_bps"] for d in online), "up_bps": sum(d["up_bps"] for d in online),
                     "online": len(online), "known": len(devs), "new": sum(1 for d in devs if d["new"]),

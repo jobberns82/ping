@@ -108,6 +108,7 @@
     naam.appendChild(b);
     var sub = [];
     if (d.vendor) sub.push(d.vendor); else if (d.private_mac) sub.push('Privé-adres');
+    if (d.conn) sub.push(d.conn);
     if (d.ip) sub.push(d.ip);
     if (d.note) sub.push(d.note);
     if (!d.online) sub.push('offline, ' + ago(d.last_seen));
@@ -186,6 +187,13 @@
     if (s.router.uptime != null) box.appendChild(regel('Online sinds', duration(s.router.uptime)));
     if (s.router.cpu != null) box.appendChild(regel('Processor', Math.round(s.router.cpu * 100) + '%'));
     if (s.router.mem != null) box.appendChild(regel('Geheugen', Math.round(s.router.mem * 100) + '%'));
+    if (s.deco && s.deco.enabled && s.deco.nodes && s.deco.nodes.length) {
+      var kop = el('div', 'kopje sub', 'Deco\'s'); box.appendChild(kop);
+      s.deco.nodes.forEach(function (n) {
+        var sig = n.signal, tekst = n.master ? 'Hoofd' : (sig == null ? 'Verbonden' : sig + ' dBm'), kl = n.master ? 'ok' : (sig == null ? 'ok' : sig < -80 ? 'fout' : sig < -70 ? 'mid' : 'ok');
+        box.appendChild(regel(n.name, n.status && n.status !== 'connected' ? 'Niet verbonden' : tekst, n.status && n.status !== 'connected' ? 'fout' : kl));
+      });
+    } else if (s.deco && s.deco.enabled && s.deco.error) box.appendChild(regel('Deco\'s', 'Niet bereikbaar', 'fout'));
     var hb = el('button', 'knop', s.hold_until ? 'Verbinden' : 'Loskoppelen'); hb.type = 'button';
     hb.title = s.hold_until ? 'Ping logt opnieuw in bij de router. Als jij in de routerpagina zit, word je uitgelogd.' : 'Ping logt uit bij de router en meet 30 minuten niet, zodat jij in de routerpagina kunt werken';
     hb.addEventListener('click', function () { hb.disabled = true; post('api/connection', { connected: !!s.hold_until }).then(tick).catch(fail); });
@@ -254,6 +262,7 @@
     var box = $('dev-regels'); box.replaceChildren();
     box.appendChild(regel('IP-adres', d.ip || '-'));
     box.appendChild(regel('MAC-adres', d.mac.replace(/(..)(?=.)/g, '$1:') + (d.private_mac ? ' (privé)' : '')));
+    if (d.conn) box.appendChild(regel('Verbinding', d.conn));
     box.appendChild(regel('Fabrikant', d.vendor || (d.private_mac ? 'Privé-adres' : 'Onbekend')));
     if (d.router_name && d.router_name !== d.name) box.appendChild(regel('Naam bij router', d.router_name));
     if (d.note) box.appendChild(regel('Notitie', d.note));
