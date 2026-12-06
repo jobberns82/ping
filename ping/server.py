@@ -201,6 +201,29 @@ def create_app(config=None, start_poller=True):
             return jsonify(error="Ongeldige stand"), 400
         return run(source.set_dns, mode)
 
+    @app.post("/api/probe-wan")
+    def probe_wan():
+        """Alleen lezen: laat zien wat de router over zijn internetinstellingen antwoordt."""
+        bad = need_login()
+        if bad:
+            return bad
+        if not hasattr(source, "probe_wan"):
+            return jsonify(error="Alleen op de echte router"), 501
+        try:
+            data = source.probe_wan()
+        except Unsupported as e:
+            return jsonify(error=str(e)), 501
+        except Exception as e:
+            return jsonify(error=f"{type(e).__name__}: {e}"[:200]), 502
+        # wachtwoorden en sessiegegevens nooit tonen
+        def schoon(x):
+            if isinstance(x, dict):
+                return {k: ("***" if any(w in str(k).lower() for w in ("pass", "pwd", "secret", "token", "stok", "key")) else schoon(v)) for k, v in x.items()}
+            if isinstance(x, list):
+                return [schoon(v) for v in x]
+            return x
+        return jsonify(ok=True, result=schoon(data))
+
     @app.post("/api/connection")
     def connection():
         """Loskoppelen: uitloggen bij de router en 30 minuten niet meten. Verbinden: meteen weer verder."""

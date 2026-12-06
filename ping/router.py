@@ -154,6 +154,24 @@ class TplinkSource:
             fn(mac.upper().replace(":", "-"))
             self._blocked = None
 
+    WAN_FORMS = ("wan_ipv4_dynamic", "wan_ipv4_static", "wan_ipv4_pppoe", "internet", "wan_ipv4_dhcp")
+
+    def probe_wan(self):
+        """Alleen lezen: probeert een paar bekende leesopdrachten en geeft terug wat de router antwoordt."""
+        out = {}
+        with self.lock:
+            c = self._client()
+            req = getattr(c, "request", None)
+            if req is None:
+                raise Unsupported("Deze bibliotheekversie heeft geen losse opdracht (request)")
+            for form in self.WAN_FORMS:
+                try:
+                    r = req("admin/network?form=" + form, "operation=read")
+                    out[form] = r if isinstance(r, (dict, list, str, int, float, bool, type(None))) else str(r)
+                except Exception as e:
+                    out[form] = "fout: " + type(e).__name__ + ": " + str(e)[:120]
+        return out
+
     def get_dns(self):
         raise Unsupported("De DNS-schakelaar is voor deze router nog niet beschikbaar")
 

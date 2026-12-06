@@ -408,6 +408,18 @@
   // ---- instellingen ----
 
   function datum(t) { if (!t) return 'nooit'; var x = new Date(t * 1000); return x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear(); }
+  function fillProbe() {
+    $('uitlees').hidden = true;
+    if (!state || state.demo) return;
+    var acts = $('naamacties');
+    var pb = el('button', null, 'Router-DNS uitlezen'); pb.type = 'button';
+    pb.addEventListener('click', function () {
+      pb.disabled = true; $('naamhint').textContent = 'Bezig met uitlezen...';
+      post('api/probe-wan').then(function (r) { $('uitlees').textContent = JSON.stringify(r.result, null, 1); $('uitlees').hidden = false; $('naamhint').textContent = 'Alleen gelezen, er is niets gewijzigd.'; })
+        .catch(function (e) { $('naamhint').textContent = e.message; }).finally(function () { pb.disabled = false; });
+    });
+    acts.appendChild(pb);
+  }
   function fillNames() {
     var s = state; if (!s) return;
     var box = $('naamregels'), acts = $('naamacties'); box.replaceChildren(); acts.replaceChildren(); $('naamhint').textContent = '';
@@ -446,7 +458,7 @@
       k.appendChild(regel('DNS wisselen', ja(c.dns), c.dns ? 'ok' : 'mid'));
       $('methoden').textContent = c.methods.length ? c.methods.join(', ') : 'Nog niet ingelogd op de router.';
     }
-    fillNames();
+    fillNames(); fillProbe();
     $('inst').showModal();
   });
   $('instsluit').addEventListener('click', function () { $('inst').close(); });

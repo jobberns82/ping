@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.5 (2026-12-07)
+
+- Instellingen: knop Router-DNS uitlezen. Alleen lezen: toont wat de router antwoordt over zijn internetinstellingen, als voorbereiding op de DNS-schakelaar. Wachtwoorden worden niet getoond.
+
 ## 0.2.4 (2026-12-07)
 
 - Wordt Ping geweigerd terwijl hij net nog werkte (omdat jij zelf op de router bent ingelogd), dan wacht hij 10 minuten voordat hij opnieuw inlogt. Zo word je niet meer uitgelogd zolang je in de routerpagina werkt. Bij een gewone verbindingsfout probeert hij snel opnieuw. In het Router-paneel staat een knop Loskoppelen (uitloggen en 30 minuten niet meten) of Verbinden (meteen weer verder).
