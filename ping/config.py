@@ -24,6 +24,9 @@ class Config:
         self.peek_url = g("PEEK_URL", "").rstrip("/")
         self.peek_user = g("PEEK_USER", "")
         self.peek_password = g("PEEK_PASSWORD", "")
+        self.deco_url = g("DECO_URL", "").rstrip("/")
+        self.deco_user = g("DECO_USER", "admin")
+        self.deco_password = g("DECO_PASSWORD", "")
         try:
             self.poll_seconds = max(1.0, float(g("PING_POLL", "3")))
         except ValueError:

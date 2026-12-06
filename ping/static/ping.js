@@ -418,6 +418,15 @@
         .catch(function (e) { $('naamhint').textContent = e.message; }).finally(function () { pb.disabled = false; });
     });
     acts.appendChild(pb);
+    if (state.deco && state.deco.enabled) {
+      var db = el('button', null, 'Deco uitlezen'); db.type = 'button';
+      db.addEventListener('click', function () {
+        db.disabled = true; $('naamhint').textContent = 'Bezig met uitlezen...';
+        post('api/probe-deco').then(function (r) { $('uitlees').textContent = JSON.stringify(r.result, null, 1); $('uitlees').hidden = false; $('naamhint').textContent = 'Alleen gelezen, er is niets gewijzigd.'; })
+          .catch(function (e) { $('naamhint').textContent = e.message; }).finally(function () { db.disabled = false; });
+      });
+      acts.appendChild(db);
+    }
   }
   function fillNames() {
     var s = state; if (!s) return;

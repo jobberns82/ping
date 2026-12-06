@@ -5,6 +5,7 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from . import __version__
 from .auth import COOKIE, SESSION_SECONDS, Auth
 from .config import Config
+from .deco import DecoProbe
 from .oui import Oui
 from .peek import PeekClient
 from .poller import Poller
@@ -31,6 +32,7 @@ def create_app(config=None, start_poller=True):
     app = Flask(__name__, static_folder=None)
     store = Store(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir)
     auth = Auth(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir, cfg.user, cfg.password)
+    deco = DecoProbe(cfg.deco_url, cfg.deco_user, cfg.deco_password)
     peek = PeekClient(cfg.peek_url, cfg.peek_user, cfg.peek_password)
     if cfg.demo:
         source = DemoSource()
@@ -120,6 +122,7 @@ def create_app(config=None, start_poller=True):
         return jsonify(
             version=__version__, demo=cfg.demo, updated=v["updated"], interval=cfg.poll_seconds, hold_until=poller.hold_until if poller.hold_until > time.time() else 0,
             router={"ok": not v["error"] and bool(v["updated"]), "error": v["error"], **info},
+            deco={"enabled": deco.enabled},
             peek={"enabled": bool(peek.enabled or cfg.demo), "ok": peek.ok, "error": peek.error, "url": cfg.peek_url},
             totals={"down_bps": sum(d["down_bps"] for d in online), "up_bps": sum(d["up_bps"] for d in online),
                     "online": len(online), "known": len(devs), "new": sum(1 for d in devs if d["new"]),
@@ -223,6 +226,18 @@ def create_app(config=None, start_poller=True):
                 return [schoon(v) for v in x]
             return x
         return jsonify(ok=True, result=schoon(data))
+
+    @app.post("/api/probe-deco")
+    def probe_deco():
+        bad = need_login()
+        if bad:
+            return bad
+        if not deco.enabled:
+            return jsonify(error="DECO_URL en DECO_PASSWORD zijn niet ingesteld"), 501
+        try:
+            return jsonify(ok=True, result=deco.probe())
+        except Exception as e:
+            return jsonify(error=f"{type(e).__name__}: {e}"[:200]), 502
 
     @app.post("/api/connection")
     def connection():

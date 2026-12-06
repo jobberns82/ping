@@ -19,5 +19,8 @@ services:
       # PEEK_URL: "http://192.168.2.3:6001"
       # PEEK_USER: "peek-gebruikersnaam"
       # PEEK_PASSWORD: "peek-wachtwoord"
+      # Deco's (optioneel, alleen lezen): wifi of bedraad, band, signaal
+      # DECO_URL: "http://192.168.2.83"
+      # DECO_PASSWORD: "lokaal-wachtwoord-van-de-deco"
     volumes:
       - /DATA/AppData/ping/data:/data
