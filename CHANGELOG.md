@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.3.0 (2026-12-07)
+
+- DNS-schakelaar voor de BE230: Eigen (vaste DNS, bijvoorbeeld AdGuard) of Provider (DNS automatisch). Het eigen adres blijft in de router bewaard. Ping leest na het schrijven terug en zet de oude instelling terug als de router de wijziging niet overneemt. Werkt alleen als de router het internet via DHCP krijgt.
+
 ## 0.2.5 (2026-12-07)
 
 - Instellingen: knop Router-DNS uitlezen. Alleen lezen: toont wat de router antwoordt over zijn internetinstellingen, als voorbereiding op de DNS-schakelaar. Wachtwoorden worden niet getoond.

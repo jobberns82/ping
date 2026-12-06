@@ -20,6 +20,8 @@ Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (T
 - Ping beheert namen, notities en iconen zelf (`own` in `ping.json`). Volgorde: eigen keuze, Peek, router. Peek wordt alleen gelezen (bron en eenmalige import), nooit beschreven.
 - Snelheden van de router zijn waarschijnlijk bytes per seconde (`PING_SPEED_UNIT`). Controleren tegen de routerinterface.
 
+- DNS-schakelaar: `admin/network?form=wan_ipv4_dynamic` (`dns_mode` static/dynamic, `manual_pridns` blijft bewaard). Alleen bij WAN via DHCP.
+
 ## Structuur
 
 - `ping/server.py`: Flask-app en API. `ping/router.py`: router (TplinkSource) en demo (DemoSource). `ping/poller.py`: pollt elke 3 s. `ping/peek.py`: namen uit Peek. `ping/oui.py`: fabrikantenlijst. `ping/merge.py`: samenvoegen. `ping/usage.py`: verbruik per dag. `ping/store.py`: JSON-opslag. `ping/auth.py`: login.

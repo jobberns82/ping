@@ -161,7 +161,7 @@
         var b = el('button', c.dns_mode === m[0] ? 'aan' : '', m[1]); b.type = 'button';
         b.addEventListener('click', function () {
           if (c.dns_mode === m[0]) return;
-          vraag('DNS wisselen naar ' + m[1].toLowerCase() + '?', 'Het internet kan even haperen terwijl de router de wijziging doorvoert.', 'Wisselen')
+          vraag('DNS wisselen naar ' + m[1].toLowerCase() + '?', (m[0] === 'provider' ? 'De router gebruikt dan het DNS van je provider en gaat om AdGuard heen: zonder filters, maar het internet blijft werken. ' : 'De router gebruikt dan weer je eigen DNS. ') + 'Het internet kan even haperen terwijl de router de wijziging doorvoert.', 'Wisselen')
             .then(function (ja) { return ja ? post('api/dns', { mode: m[0] }).then(function () { c.dns_mode = m[0]; sidebar(); }) : null; }).catch(fail);
         });
         k.appendChild(b);
