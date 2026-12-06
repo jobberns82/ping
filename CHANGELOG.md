@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.2 (2026-12-07)
+
+- Wordt Ping geweigerd terwijl hij net nog werkte (omdat jij zelf op de router bent ingelogd), dan wacht hij 10 minuten voordat hij opnieuw inlogt. Zo word je niet meer uitgelogd zolang je in de routerpagina werkt. Bij een gewone verbindingsfout probeert hij snel opnieuw.
+
 ## 0.2.1 (2026-12-07)
 
 - Bevestigingsknop bij Blokkeren, Herstarten en Vergeten was onleesbaar (rode tekst op rood): wit gemaakt.

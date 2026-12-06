@@ -267,6 +267,24 @@ class ServerTests(unittest.TestCase):
         app.config["PING_POLLER"].tick()
         self.assertNotIn("aabbccddeeff", [d["mac"] for d in c.get("/api/state").get_json()["devices"]])
 
+    def test_logged_out_by_other_session_waits(self):
+        app = demo_app()
+        po = app.config["PING_POLLER"]
+        calls = []
+        real = po.source.fetch
+        def kapot():
+            calls.append(1)
+            raise ValueError("sessie verlopen")
+        po.source.fetch = kapot
+        po.tick()
+        self.assertGreater(po.hold_until, time.time() + 500)
+        self.assertIn("ingelogd", po.view()["error"])
+        po.hold_until = 0
+        po.source.fetch = lambda: (_ for _ in ()).throw(ConnectionError("weg"))
+        po.updated = time.time()
+        po.tick()
+        self.assertLess(po.hold_until, time.time())   # netwerkfout: geen lange wachttijd
+
     def test_import_from_peek(self):
         c = login(demo_app().test_client())
         r = c.post("/api/import-peek", json={}).get_json()

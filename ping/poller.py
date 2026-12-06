@@ -8,6 +8,15 @@ from .usage import Usage
 from .util import norm_mac
 
 
+HOLD_SECONDS = 600
+
+
+def _netwerkfout(e):
+    """Verbinding kwijt of time-out: dan is er niemand ingelogd, gewoon snel opnieuw proberen."""
+    import requests
+    return isinstance(e, (OSError, TimeoutError, requests.exceptions.RequestException))
+
+
 class Poller:
     def __init__(self, source, store, peek, interval=3.0, peek_refresh=60.0, history=120, oui=None):
         self.source, self.store, self.peek, self.oui = source, store, peek, oui
@@ -21,6 +30,8 @@ class Poller:
         self.usage = Usage(store.data)
         self._peek_at = 0.0
         self._stop = threading.Event()
+        self.was_held = False
+        self.hold_until = 0.0   # na uitgelogd worden niet meteen opnieuw inloggen
         self.thread = None
 
     def start(self):
@@ -34,6 +45,9 @@ class Poller:
     def _loop(self):
         fails = 0
         while not self._stop.is_set():
+            if time.time() < self.hold_until:
+                self._stop.wait(1.0)
+                continue
             self.tick()
             fails = fails + 1 if self.error else 0
             self._stop.wait(min(30.0, self.interval * (1 + fails)))
@@ -48,7 +62,20 @@ class Poller:
         except Exception as e:
             with self.lock:
                 self.error = f"{type(e).__name__}: {e}"[:200]
+                if (self.updated or self.was_held) and not _netwerkfout(e):
+                    # Ping werkte net nog en wordt nu geweigerd: iemand anders is ingelogd op de router.
+                    # Niet meteen opnieuw inloggen, want dat gooit die ander er weer uit.
+                    self.hold_until = now + HOLD_SECONDS
+                    self.error = "Iemand is ingelogd op de router. Ping probeert het over 10 minuten opnieuw."
+                    self.updated = 0.0
+                    self.was_held = True
+            if now < self.hold_until:
+                try:
+                    self.source.close()
+                except Exception:
+                    pass
             return
+        self.was_held = False
         if self.store.data.get("baseline") is None:
             self.store.data["baseline"] = now   # vanaf nu telt een onbekend apparaat als nieuw
         with self.lock:
