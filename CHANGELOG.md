@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.4.2 (2026-12-07)
+
+- Deco uitlezen toont het verbindingstype leesbaar en meer velden per apparaat.
+
 ## 0.4.1 (2026-12-07)
 
 - Deco uitlezen: het zelf ondertekende certificaat van de Deco wordt voor deze lokale verbinding geaccepteerd (SSLError opgelost).

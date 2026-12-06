@@ -1,5 +1,6 @@
 """Alleen lezen: kijkt wat de Deco over zijn nodes en apparaten meldt. Doet niets met wifi-instellingen."""
 import threading
+from enum import Enum
 
 _GEVOELIG = ("pass", "pwd", "secret", "token", "stok", "key")
 
@@ -7,6 +8,8 @@ _GEVOELIG = ("pass", "pwd", "secret", "token", "stok", "key")
 def _plat(o, diep=0):
     if diep > 3:
         return str(o)
+    if isinstance(o, Enum):
+        return f"{o.name} ({o.value})"
     if isinstance(o, (str, int, float, bool)) or o is None:
         return o
     if isinstance(o, dict):
@@ -51,7 +54,7 @@ class DecoProbe:
                     st = c.get_status()
                     devs = list(getattr(st, "devices", []) or [])
                     out["apparaten_totaal"] = len(devs)
-                    out["voorbeeld"] = [_plat({k: getattr(d, k, None) for k in ("type", "signal", "ap_name", "ssid", "frequency", "hostname")}) for d in devs[:8]]
+                    out["voorbeeld"] = [_plat({k: getattr(d, k, None) for k in ("type", "signal", "ap_name", "ssid", "frequency", "hostname", "macaddr", "ipaddr", "down_speed", "up_speed", "active")}) for d in devs[:8]]
                 except Exception as e:
                     out["status"] = "fout: " + type(e).__name__ + ": " + str(e)[:120]
             finally:
