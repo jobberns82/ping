@@ -281,9 +281,17 @@
       });
       acts.appendChild(bl);
     }
-    if (state.peek.url) {
-      var a = el('a', 'knoplink', 'Naam wijzigen in Peek'); a.href = state.peek.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      acts.appendChild(a);
+    var ed = el('button', null, 'Aanpassen'); ed.type = 'button';
+    ed.addEventListener('click', function () { $('dev').close(); openEdit(d); });
+    acts.appendChild(ed);
+    if (!d.online) {
+      var fg = el('button', 'gevaar', 'Vergeten'); fg.type = 'button';
+      fg.addEventListener('click', function () {
+        vraag('Apparaat vergeten?', d.name + ' verdwijnt uit de lijst tot het weer op het netwerk komt. Eigen naam en notitie gaan verloren.', 'Vergeten', true)
+          .then(function (ja) { return ja ? post('api/forget', { mac: d.mac }).then(function () { $('dev').close(); return tick(); }) : null; })
+          .catch(function (e) { $('dev-fout').textContent = e.message; });
+      });
+      acts.appendChild(fg);
     }
     acts.hidden = !acts.childNodes.length;
     drawChart([]);
@@ -353,7 +361,68 @@
   });
   $('zoek').addEventListener('input', function () { zoek = this.value.trim().toLowerCase(); render(); });
 
+  // ---- bewerken ----
+  var ICONS = ['phone', 'tablet', 'laptop', 'desktop', 'tv', 'speaker', 'printer', 'camera', 'router', 'server', 'game', 'iot', 'thermostat', 'airco', 'heater', 'fan', 'purifier', 'sensor', 'plug', 'lamp', 'lock', 'doorbell', 'vacuum', 'blinds', 'hub', 'smoke', 'solar', 'ev', 'unknown'];
+  var NL = { phone: 'Telefoon', tablet: 'Tablet', laptop: 'Laptop', desktop: 'Computer', tv: 'Televisie', speaker: 'Speaker', printer: 'Printer', camera: 'Camera', router: 'Router', server: 'Server', game: 'Spelcomputer', iot: 'Slim apparaat', thermostat: 'Thermostaat', airco: 'Airco', heater: 'Kachel', fan: 'Ventilator', purifier: 'Luchtreiniger', sensor: 'Sensor', plug: 'Stekker', lamp: 'Lamp', lock: 'Slot', doorbell: 'Deurbel', vacuum: 'Stofzuiger', blinds: 'Zonwering', hub: 'Hub', smoke: 'Rookmelder', solar: 'Zonnepanelen', ev: 'Laadpaal', unknown: 'Onbekend' };
+  var editMac = null, editIcon = '';
+  function pickIcon(name) {
+    editIcon = name;
+    Array.prototype.forEach.call($('b-iconen').children, function (b) {
+      var on = b.getAttribute('data-i') === name;
+      b.classList.toggle('aan', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  function openEdit(d) {
+    editMac = d.mac;
+    $('b-naam').value = d.own.name || ''; $('b-naam').placeholder = d.router_name || d.name;
+    $('b-notitie').value = d.own.note || ''; $('b-notitie').placeholder = 'Bijvoorbeeld: kantoor, boven';
+    var box = $('b-iconen');
+    if (!box.childNodes.length) {
+      ICONS.forEach(function (n) {
+        var b = el('button'); b.type = 'button'; b.setAttribute('data-i', n); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', NL[n] || n); b.title = NL[n] || n;
+        b.appendChild(icon(n));
+        b.addEventListener('click', function () { pickIcon(editIcon === n ? '' : n); });
+        box.appendChild(b);
+      });
+    }
+    pickIcon(d.own.icon || '');
+    $('b-hint').textContent = 'Leeg laten gebruikt de naam uit ' + (d.in_peek ? 'Peek' : 'de router') + '. Geen icoon gekozen: Ping kiest zelf.';
+    $('b-fout').textContent = '';
+    $('bewerk').showModal(); $('b-naam').focus();
+  }
+  function saveEdit(clear) {
+    var body = clear ? {} : { name: $('b-naam').value, note: $('b-notitie').value, icon: editIcon };
+    post('api/device/' + editMac, body).then(function () { $('bewerk').close(); return tick(); })
+      .catch(function (e) { $('b-fout').textContent = e.message; });
+  }
+  $('b-opslaan').addEventListener('click', function () { saveEdit(false); });
+  $('b-standaard').addEventListener('click', function () { saveEdit(true); });
+  $('bewerksluit').addEventListener('click', function () { $('bewerk').close(); });
+  $('bewerk').addEventListener('click', function (e) { if (e.target === this) this.close(); });
+  $('bewerk').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); saveEdit(false); } });
+
   // ---- instellingen ----
+
+  function datum(t) { if (!t) return 'nooit'; var x = new Date(t * 1000); return x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear(); }
+  function fillNames() {
+    var s = state; if (!s) return;
+    var box = $('naamregels'), acts = $('naamacties'); box.replaceChildren(); acts.replaceChildren(); $('naamhint').textContent = '';
+    var o = s.oui;
+    box.appendChild(regel('Fabrikantenlijst', o.busy ? 'Wordt opgehaald...' : o.count ? o.count.toLocaleString('nl-NL') + ' fabrikanten, ' + datum(o.updated) : (o.error ? 'Niet opgehaald' : 'Nog niet opgehaald'), o.count ? 'ok' : 'mid'));
+    if (o.error) $('naamhint').textContent = 'Fabrikantenlijst: ' + o.error;
+    var up = el('button', null, 'Fabrikanten bijwerken'); up.type = 'button';
+    up.addEventListener('click', function () { post('api/oui/update').then(function () { up.disabled = true; $('naamhint').textContent = 'Ophalen gestart, kijk over een minuut nog eens.'; }).catch(function (e) { $('naamhint').textContent = e.message; }); });
+    acts.appendChild(up);
+    if (s.peek.enabled) {
+      var im = el('button', null, 'Namen uit Peek halen'); im.type = 'button';
+      im.addEventListener('click', function () {
+        im.disabled = true;
+        post('api/import-peek').then(function (r) { $('naamhint').textContent = r.imported ? r.imported + ' apparaten overgenomen. Peek kan nu uit.' : 'Niets nieuws om over te nemen.'; return tick(); })
+          .catch(function (e) { $('naamhint').textContent = e.message; }).finally(function () { im.disabled = false; });
+      });
+      acts.appendChild(im);
+    }
+  }
   function ja(v) { return v ? 'Ja' : 'Nee'; }
   $('instknop').addEventListener('click', function () {
     var s = state, c = caps; $('instregels').replaceChildren(); $('capregels').replaceChildren();
@@ -373,6 +442,7 @@
       k.appendChild(regel('DNS wisselen', ja(c.dns), c.dns ? 'ok' : 'mid'));
       $('methoden').textContent = c.methods.length ? c.methods.join(', ') : 'Nog niet ingelogd op de router.';
     }
+    fillNames();
     $('inst').showModal();
   });
   $('instsluit').addEventListener('click', function () { $('inst').close(); });

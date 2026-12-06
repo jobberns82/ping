@@ -9,6 +9,7 @@ from ping import __version__
 from ping.auth import Auth
 from ping.config import Config
 from ping.merge import build_devices
+from ping.oui import Oui, clean, parse_csv, vendor_from_name
 from ping.peek import PeekClient
 from ping.poller import Poller
 from ping.router import DemoSource, Unsupported
@@ -45,6 +46,33 @@ class Util(unittest.TestCase):
         self.assertEqual(guess_icon("onbekend ding"), "unknown")
 
 
+class OuiTests(unittest.TestCase):
+    CSV = "Registry,Assignment,Organization Name,Organization Address\nMA-L,F434F0,\"Apple, Inc.\",Cupertino\nMA-L,C8FE0F,ASRock Incorporation,Taipei\n"
+
+    def test_parse_and_clean(self):
+        t = parse_csv(self.CSV)
+        self.assertEqual(t["f434f0"], "Apple")
+        self.assertEqual(clean("Acme Co., Ltd."), "Acme")
+
+    def test_lookup_skips_private_macs(self):
+        o = Oui(None)
+        o.refresh(fetch=lambda: self.CSV)
+        self.assertEqual(o.lookup("F4-34-F0-5D-D5-1D"), "Apple")
+        self.assertEqual(o.lookup("b2:4b:80:53:08:7e"), "")
+        self.assertEqual(o.status()["count"], 2)
+
+    def test_refresh_failure_keeps_old_list(self):
+        o = Oui(None)
+        o.refresh(fetch=lambda: self.CSV)
+        o.refresh(fetch=lambda: (_ for _ in ()).throw(OSError("geen netwerk")))
+        self.assertEqual(o.lookup("f434f0000000"), "Apple")
+        self.assertIn("geen netwerk", o.status()["error"])
+
+    def test_name_guess(self):
+        self.assertEqual(vendor_from_name("iPhone-van-Job"), "Apple")
+        self.assertEqual(vendor_from_name("onbekend"), "")
+
+
 class UsageTests(unittest.TestCase):
     def test_delta_and_reset(self):
         u = Usage({})
@@ -75,6 +103,25 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertFalse(out[0]["online"])
         self.assertEqual(out[0]["name"], "Energiestekker")
+
+    def test_own_beats_peek_beats_router(self):
+        store = Store(None)
+        now = time.time()
+        dev = [{"mac": "aa:bb:cc:dd:ee:01", "ip": "1.1.1.1", "name": "routernaam"}]
+        peek = {"aabbccddee01": {"name": "Peeknaam", "icon": "tv", "note": "uit peek", "vendor": "Sony"}}
+        self.assertEqual(build_devices(dev, peek, store, now)[0]["name"], "Peeknaam")
+        store.set_own("aabbccddee01", "Eigen naam", "", "phone")
+        d = build_devices(dev, peek, store, now)[0]
+        self.assertEqual((d["name"], d["icon"], d["note"], d["vendor"]), ("Eigen naam", "phone", "uit peek", "Sony"))
+        store.set_own("aabbccddee01", "", "", "")
+        self.assertEqual(build_devices(dev, peek, store, now)[0]["name"], "Peeknaam")
+        self.assertEqual(build_devices(dev, {}, store, now)[0]["name"], "routernaam")
+
+    def test_vendor_from_own_list(self):
+        o = Oui(None)
+        o.refresh(fetch=lambda: OuiTests.CSV)
+        d = build_devices([{"mac": "f4:34:f0:5d:d5:1d", "ip": "", "name": "x"}], {}, Store(None), time.time(), oui=o)[0]
+        self.assertEqual(d["vendor"], "Apple")
 
     def test_fallback_to_router_name(self):
         out = build_devices([{"mac": "aa:bb:cc:dd:ee:ff", "ip": "1.1.1.1", "name": "iPhone"}], {}, Store(None), time.time())
@@ -194,6 +241,39 @@ class ServerTests(unittest.TestCase):
         src.block = lambda *a: (_ for _ in ()).throw(Unsupported("nee"))
         c = login(app.test_client())
         self.assertEqual(c.post("/api/block", json={"mac": "c8fe0ffd98eb", "blocked": True}).status_code, 501)
+
+    def test_edit_device(self):
+        c = login(demo_app().test_client())
+        mac = "c8fe0ffd98eb"
+        self.assertEqual(c.post("/api/device/" + mac, json={"name": "Mijn server", "note": "kelder", "icon": "server"}).status_code, 200)
+        d = [x for x in c.get("/api/state").get_json()["devices"] if x["mac"] == mac][0]
+        self.assertEqual((d["name"], d["note"], d["own"]["name"]), ("Mijn server", "kelder", "Mijn server"))
+        self.assertEqual(c.post("/api/device/" + mac, json={"name": "x" * 61}).status_code, 400)
+        self.assertEqual(c.post("/api/device/" + mac, json={"icon": "bestaatniet"}).status_code, 400)
+        self.assertEqual(c.post("/api/device/aabbccddeeff", json={"name": "x"}).status_code, 404)
+        self.assertEqual(c.post("/api/device/" + mac, json={}).status_code, 200)
+        d = [x for x in c.get("/api/state").get_json()["devices"] if x["mac"] == mac][0]
+        self.assertEqual(d["own"], {})
+
+    def test_forget_only_offline(self):
+        app = demo_app()
+        c = login(app.test_client())
+        self.assertEqual(c.post("/api/forget", json={"mac": "c8fe0ffd98eb"}).status_code, 409)
+        self.assertEqual(c.post("/api/forget", json={"mac": "kapot"}).status_code, 400)
+        store = app.config["PING_STORE"]
+        store.touch("aabbccddeeff", "1.1.1.1", "oud", time.time() - 99999)
+        app.config["PING_POLLER"].tick()
+        self.assertEqual(c.post("/api/forget", json={"mac": "aabbccddeeff"}).status_code, 200)
+        app.config["PING_POLLER"].tick()
+        self.assertNotIn("aabbccddeeff", [d["mac"] for d in c.get("/api/state").get_json()["devices"]])
+
+    def test_import_from_peek(self):
+        c = login(demo_app().test_client())
+        r = c.post("/api/import-peek", json={}).get_json()
+        self.assertGreater(r["imported"], 5)
+        d = [x for x in c.get("/api/state").get_json()["devices"] if x["mac"] == "c8fe0ffd98eb"][0]
+        self.assertEqual(d["own"]["name"], "ZimaOS server")
+        self.assertEqual(c.post("/api/import-peek", json={}).get_json()["imported"], 0)   # tweede keer niets nieuws
 
     def test_export_and_history(self):
         c = login(demo_app().test_client())

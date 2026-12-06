@@ -9,11 +9,12 @@ from .util import norm_mac
 
 
 class Poller:
-    def __init__(self, source, store, peek, interval=3.0, peek_refresh=60.0, history=120):
-        self.source, self.store, self.peek = source, store, peek
+    def __init__(self, source, store, peek, interval=3.0, peek_refresh=60.0, history=120, oui=None):
+        self.source, self.store, self.peek, self.oui = source, store, peek, oui
         self.interval, self.peek_refresh = interval, peek_refresh
         self.lock = threading.Lock()
         self.snapshot = None
+        self.raw = None
         self.error = ""
         self.updated = 0.0
         self.history = deque(maxlen=history)
@@ -53,7 +54,8 @@ class Poller:
         with self.lock:
             self.usage.add([(norm_mac(d["mac"]), d.get("traffic")) for d in data["devices"]], now)
         blocked = self.source.blocked_macs() if hasattr(self.source, "blocked_macs") else set()
-        devices = build_devices(data["devices"], self.peek.names, self.store, now, self.usage, blocked)
+        self.raw = data
+        devices = build_devices(data["devices"], self.peek.names, self.store, now, self.usage, blocked, self.oui)
         down = sum(d["down_bps"] for d in devices)
         up = sum(d["up_bps"] for d in devices)
         with self.lock:
@@ -62,6 +64,17 @@ class Poller:
             self.error, self.updated = "", now
             self.history.append({"t": round(now), "down": down, "up": up})
         self.store.save()
+
+    def rebuild(self):
+        """Na een wijziging van naam of icoon meteen opnieuw samenvoegen, zonder op de volgende meting te wachten."""
+        if self.raw is None:
+            return
+        now = time.time()
+        blocked = self.source.blocked_macs() if hasattr(self.source, "blocked_macs") else set()
+        devices = build_devices(self.raw["devices"], self.peek.names, self.store, now, self.usage, blocked, self.oui)
+        with self.lock:
+            if self.snapshot is not None:
+                self.snapshot = {"devices": devices, "info": self.snapshot["info"]}
 
     def view(self):
         with self.lock:

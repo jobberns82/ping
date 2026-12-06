@@ -5,11 +5,13 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from . import __version__
 from .auth import COOKIE, SESSION_SECONDS, Auth
 from .config import Config
+from .oui import Oui
 from .peek import PeekClient
 from .poller import Poller
 from .router import DEMO_PEEK, DemoSource, TplinkSource, Unsupported
-from .util import norm_mac
+from .util import VALID_ICONS, norm_mac
 import csv
+import threading
 import io
 import re
 import time
@@ -36,12 +38,15 @@ def create_app(config=None, start_poller=True):
         peek.ok, peek.url = True, ""
     else:
         source = TplinkSource(cfg.router_url, cfg.router_user, cfg.router_password, cfg.speed_unit)
-    poller = Poller(source, store, peek, cfg.poll_seconds, cfg.peek_refresh)
+    oui = Oui(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir)
+    poller = Poller(source, store, peek, cfg.poll_seconds, cfg.peek_refresh, oui=oui)
     if cfg.demo:
         _seed_demo(poller, store)
-    app.config.update(PING_SOURCE=source, PING_CFG=cfg, PING_AUTH=auth, PING_POLLER=poller, PING_PEEK=peek, PING_STORE=store)
+    app.config.update(PING_SOURCE=source, PING_OUI=oui, PING_CFG=cfg, PING_AUTH=auth, PING_POLLER=poller, PING_PEEK=peek, PING_STORE=store)
     if start_poller:
         poller.start()
+        if not cfg.demo:
+            oui.start()
 
     def client_ip():
         return request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
@@ -119,7 +124,7 @@ def create_app(config=None, start_poller=True):
             totals={"down_bps": sum(d["down_bps"] for d in online), "up_bps": sum(d["up_bps"] for d in online),
                     "online": len(online), "known": len(devs), "new": sum(1 for d in devs if d["new"]),
                     "today": poller.usage.total_days(1), "week": poller.usage.total_days(7), "month": poller.usage.total_days(30)},
-            history=v["history"], devices=devs,
+            oui=oui.status(), history=v["history"], devices=devs,
         )
 
     def need_login():
@@ -211,6 +216,76 @@ def create_app(config=None, start_poller=True):
             return bad
         m = norm_mac(mac)
         return jsonify(mac=m, days=poller.usage.history(m, 14, time.time()))
+
+    def valid_mac():
+        b = request.get_json(silent=True) or {}
+        m = norm_mac(b.get("mac"))
+        return b, (m if len(m) == 12 else None)
+
+    @app.post("/api/device/<mac>")
+    def edit_device(mac):
+        """Eigen naam, notitie en icoon. Lege velden zetten het terug naar de standaard."""
+        bad = need_login()
+        if bad:
+            return bad
+        b = request.get_json(silent=True) or {}
+        m = norm_mac(mac)
+        name, note, icon = str(b.get("name") or "").strip(), str(b.get("note") or "").strip(), str(b.get("icon") or "")
+        if len(name) > 60 or len(note) > 120 or (icon and icon not in VALID_ICONS):
+            return jsonify(error="Ongeldige invoer (naam maximaal 60, notitie maximaal 120 tekens)"), 400
+        if not store.set_own(m, name, note, icon):
+            return jsonify(error="Apparaat onbekend"), 404
+        store.save(force=True)
+        poller.rebuild()
+        return jsonify(ok=True)
+
+    @app.post("/api/forget")
+    def forget():
+        bad = need_login()
+        if bad:
+            return bad
+        b, m = valid_mac()
+        if not m:
+            return jsonify(error="Ongeldig MAC-adres"), 400
+        if any(d["mac"] == m and d["online"] for d in poller.view()["devices"]):
+            return jsonify(error="Een apparaat dat online is kan niet worden vergeten"), 409
+        store.forget(m)
+        store.save(force=True)
+        poller.rebuild()
+        return jsonify(ok=True)
+
+    @app.post("/api/import-peek")
+    def import_peek():
+        """Neemt eigen namen, notities en zelf gekozen iconen over uit Peek. Bestaande eigen keuzes blijven staan."""
+        bad = need_login()
+        if bad:
+            return bad
+        if not (peek.enabled or cfg.demo):
+            return jsonify(error="Peek is niet gekoppeld"), 400
+        if peek.enabled:
+            peek.refresh()
+            if not peek.ok:
+                return jsonify(error=peek.error or "Peek niet bereikbaar"), 502
+        done = 0
+        for mac, p in peek.names.items():
+            own = store.own(mac)
+            name = own.get("name") or (p.get("customName") or "").strip()[:60]
+            note = own.get("note") or (p.get("note") or "").strip()[:120]
+            icon = own.get("icon") or (p.get("icon") if p.get("iconCustom") and p.get("icon") in VALID_ICONS else "")
+            if (name, note, icon) != (own.get("name", ""), own.get("note", ""), own.get("icon", "")) and store.set_own(mac, name, note, icon):
+                done += 1
+        store.save(force=True)
+        poller.rebuild()
+        return jsonify(ok=True, imported=done)
+
+    @app.post("/api/oui/update")
+    def oui_update():
+        bad = need_login()
+        if bad:
+            return bad
+        if not oui.busy:
+            threading.Thread(target=oui.refresh, daemon=True).start()
+        return jsonify(ok=True), 202
 
     @app.get("/api/export.csv")
     def export():

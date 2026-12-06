@@ -1,5 +1,17 @@
 # Wijzigingen
 
+## 0.2.0 (2026-12-06)
+
+Ping beheert nu zelf namen, notities en iconen, zodat Peek niet meer nodig is.
+
+- Apparaten aanpassen: eigen naam, notitie en icoon (29 iconen). Leeg laten betekent terug naar de standaard. Volgorde: eigen keuze, dan Peek, dan de naam van de router.
+- Namen, notities en zelf gekozen iconen eenmalig overnemen uit Peek (Instellingen). Peek blijft een optionele bron.
+- Eigen fabrikantenlijst (IEEE, maandelijks bijgewerkt in de achtergrond) met raden op naam als terugval. Privé-adressen worden herkend.
+- Offline apparaten kunnen worden vergeten.
+- Vaste IP's (`add/update_ipv4_reservation`) en blokkeren (`block_device`) worden nu herkend op de BE230. Eerste echte test op de router nog nodig.
+- Peek is volledig optioneel: zonder PEEK_URL werkt alles.
+- Wijzigingen zijn meteen zichtbaar, zonder op de volgende meting te wachten.
+
 ## 0.1.0 (2026-12-06)
 
 Eerste versie, opvolger van de Route-test.

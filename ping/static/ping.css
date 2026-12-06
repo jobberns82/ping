@@ -189,3 +189,15 @@ button.primary.gevaar { background: var(--bad); border-color: var(--bad); color:
 }
 .grafiek rect { stroke: none; }
 .dvoet > a, .dvoet > button { flex: 1; min-width: 120px; height: 40px; padding: 0 12px; }
+
+/* ---- bewerken ---- */
+.iconen { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-top: 6px; }
+.iconen button { height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.iconen button svg { width: 20px; height: 20px; }
+.iconen button.aan { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.hint { font-size: 0.8rem; color: var(--muted); margin: 8px 0 0; min-height: 1.1em; }
+#bewerk label { margin: 10px 0; }
+#bewerk .acties { margin-top: 12px; }
+.acties button.gevaar { color: var(--bad); }
+dialog { width: min(520px, calc(100vw - 32px)); }
+.dvoet > a, .dvoet > button { white-space: nowrap; }

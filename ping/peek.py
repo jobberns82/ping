@@ -5,7 +5,7 @@ import requests
 
 from .util import norm_mac
 
-KEEP = ("name", "customName", "note", "icon", "vendor", "privateMac")
+KEEP = ("name", "customName", "note", "icon", "iconCustom", "vendor", "privateMac")
 
 
 class PeekClient:

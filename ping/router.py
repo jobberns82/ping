@@ -14,6 +14,10 @@ STATUS_FLAGS = {
 }
 
 
+def _mac12(x):
+    return "".join(ch for ch in str(x or "").lower() if ch in "0123456789abcdef")[:12]
+
+
 class Unsupported(Exception):
     """De router (of de bibliotheek) kan dit niet."""
 
@@ -86,7 +90,7 @@ class TplinkSource:
                 methods = sorted(m for m in dir(self.client) if not m.startswith("_") and callable(getattr(self.client, m, None)))
         return {
             "toggles": sorted(self.toggles), "reboot": "reboot" in methods,
-            "reserve": "set_ipv4_reservation" in methods, "block": False, "dns": False,
+            "reserve": "add_ipv4_reservation" in methods, "block": "block_device" in methods and "unblock_device" in methods, "dns": False,
             "methods": methods,
         }
 
@@ -126,12 +130,29 @@ class TplinkSource:
                 from tplinkrouterc6u import IPv4Reservation
             except ImportError:
                 raise Unsupported("Vaste IP's worden door deze bibliotheekversie niet ondersteund")
-            if not hasattr(c, "set_ipv4_reservation"):
+            res = IPv4Reservation(mac.upper().replace(":", "-"), ip, "", True)
+            existing = []
+            if hasattr(c, "get_ipv4_reservations"):
+                try:
+                    existing = list(c.get_ipv4_reservations() or [])
+                except Exception:
+                    existing = []
+            mine = [r for r in existing if _mac12(getattr(r, "macaddress", "")) == _mac12(mac)]
+            if mine and hasattr(c, "update_ipv4_reservation"):
+                c.update_ipv4_reservation(res)
+            elif hasattr(c, "add_ipv4_reservation"):
+                c.add_ipv4_reservation(res)
+            else:
                 raise Unsupported("Vaste IP's worden door deze bibliotheekversie niet ondersteund")
-            c.set_ipv4_reservation(IPv4Reservation(mac, ip, "", True))
 
     def block(self, mac, blocked):
-        raise Unsupported("Blokkeren is voor deze router nog niet beschikbaar")
+        with self.lock:
+            c = self._client()
+            fn = getattr(c, "block_device" if blocked else "unblock_device", None)
+            if fn is None:
+                raise Unsupported("Blokkeren wordt door deze bibliotheekversie niet ondersteund")
+            fn(mac.upper().replace(":", "-"))
+            self._blocked = None
 
     def get_dns(self):
         raise Unsupported("De DNS-schakelaar is voor deze router nog niet beschikbaar")
@@ -140,7 +161,21 @@ class TplinkSource:
         raise Unsupported("De DNS-schakelaar is voor deze router nog niet beschikbaar")
 
     def blocked_macs(self):
-        return set()
+        if getattr(self, "_blocked", None) is not None:
+            return self._blocked
+        out = set()
+        with self.lock:
+            c = self.client
+            if c is not None and hasattr(c, "get_blocked_devices"):
+                try:
+                    for d in c.get_blocked_devices() or []:
+                        out.add(_mac12(getattr(d, "macaddress", None) or getattr(d, "macaddr", None) or d))
+                except Exception:
+                    pass
+        out.discard("")
+        if c is not None:
+            self._blocked = out
+        return out
 
     def close(self):
         c, self.client = self.client, None

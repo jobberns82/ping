@@ -43,6 +43,30 @@ class Store:
                 rec["last"] = now
             return dict(rec)
 
+    def own(self, mac):
+        with self.lock:
+            return dict((self.data["devices"].get(mac) or {}).get("own") or {})
+
+    def set_own(self, mac, name="", note="", icon=""):
+        """Eigen naam, notitie en icoon. Leeg = terug naar standaard. Alleen voor bekende apparaten."""
+        with self.lock:
+            rec = self.data["devices"].get(mac)
+            if rec is None:
+                return False
+            own = {k: v for k, v in (("name", name), ("note", note), ("icon", icon)) if v}
+            if own:
+                rec["own"] = own
+            else:
+                rec.pop("own", None)
+            self.dirty = True
+            return True
+
+    def forget(self, mac):
+        with self.lock:
+            existed = self.data["devices"].pop(mac, None) is not None
+            self.dirty = self.dirty or existed
+            return existed
+
     def ack_new(self):
         with self.lock:
             for rec in self.data["devices"].values():

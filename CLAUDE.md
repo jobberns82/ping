@@ -7,7 +7,7 @@
 
 ## Wat het is
 
-Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (TP-Link Archer BE230 in routermodus, Deco's in AP-modus). Toont apparaten met live snelheid en verbruik per dag, haalt namen uit Peek, en kan (als de router het ondersteunt) schakelaars, vaste IP's, blokkeren en DNS wisselen. Indigoblauw, upload oranje. Logo: radar met groene stip.
+Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (TP-Link Archer BE230 in routermodus, Deco's in AP-modus). Toont apparaten met live snelheid en verbruik per dag, beheert namen, notities en iconen zelf (import uit Peek mogelijk), en kan (als de router het ondersteunt) schakelaars, vaste IP's, blokkeren en DNS wisselen. Indigoblauw, upload oranje. Logo: radar met groene stip.
 
 ## Harde regels
 
@@ -17,12 +17,12 @@ Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (T
 - Alles wat uit het netwerk komt (apparaatnamen) is onbetrouwbaar: alleen met `textContent` tonen, nooit als HTML. CSP staat geen inline script of stijl toe. Geen `style=` attributen in HTML; wel `element.style` via JavaScript.
 - Eén worker en één sessie naar de router (de poller). Routeropdrachten lopen onder `TplinkSource.lock`.
 - Alle API-routes achter de login, behalve `/api/login`, `/api/logout`, `/api/version`, `/healthz`.
-- Peek blijft de plek waar namen worden beheerd. Ping leest alleen uit Peek.
+- Ping beheert namen, notities en iconen zelf (`own` in `ping.json`). Volgorde: eigen keuze, Peek, router. Peek wordt alleen gelezen (bron en eenmalige import), nooit beschreven.
 - Snelheden van de router zijn waarschijnlijk bytes per seconde (`PING_SPEED_UNIT`). Controleren tegen de routerinterface.
 
 ## Structuur
 
-- `ping/server.py`: Flask-app en API. `ping/router.py`: router (TplinkSource) en demo (DemoSource). `ping/poller.py`: pollt elke 3 s. `ping/peek.py`: namen uit Peek. `ping/merge.py`: samenvoegen. `ping/usage.py`: verbruik per dag. `ping/store.py`: JSON-opslag. `ping/auth.py`: login.
+- `ping/server.py`: Flask-app en API. `ping/router.py`: router (TplinkSource) en demo (DemoSource). `ping/poller.py`: pollt elke 3 s. `ping/peek.py`: namen uit Peek. `ping/oui.py`: fabrikantenlijst. `ping/merge.py`: samenvoegen. `ping/usage.py`: verbruik per dag. `ping/store.py`: JSON-opslag. `ping/auth.py`: login.
 - `ping/static/`: `index.html`, `ping.css`, `ping.js`, `theme.js`, iconen en logo.
 - `tests/test_ping.py`: tests (`python -m unittest discover -s tests`).
 - `deploy/docker-compose.yml`, `Dockerfile`, `VERSION`.
