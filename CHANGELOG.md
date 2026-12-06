@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.3.1 (2026-12-07)
+
+- De melding "Peek is niet gekoppeld" is weg, en Peek staat alleen in Instellingen als hij is gekoppeld. Ping werkt zelfstandig.
+
 ## 0.3.0 (2026-12-07)
 
 - DNS-schakelaar voor de BE230: Eigen (vaste DNS, bijvoorbeeld AdGuard) of Provider (DNS automatisch). Het eigen adres blijft in de router bewaard. Ping leest na het schrijven terug en zet de oude instelling terug als de router de wijziging niet overneemt. Werkt alleen als de router het internet via DHCP krijgt.

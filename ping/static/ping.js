@@ -202,7 +202,6 @@
     var mel = $('melding'), delen = [];
     if (s.router.error) delen.push('Router: ' + s.router.error);
     if (s.peek.enabled && s.peek.ok === false) delen.push('Peek: ' + (s.peek.error || 'niet bereikbaar') + ' (oude namen blijven getoond)');
-    if (!s.peek.enabled) delen.push('Peek is niet gekoppeld: namen komen van de router.');
     mel.replaceChildren();
     if (s.totals.new) {
       mel.appendChild(el('span', null, s.totals.new + (s.totals.new === 1 ? ' nieuw apparaat op je netwerk. ' : ' nieuwe apparaten op je netwerk. ')));
@@ -445,7 +444,7 @@
     if (s) {
       var b = $('instregels');
       b.appendChild(regel('Router', s.router.ok ? 'Verbonden' : (s.router.error || 'Niet bereikbaar'), s.router.ok ? 'ok' : 'fout'));
-      b.appendChild(regel('Peek', !s.peek.enabled ? 'Niet gekoppeld' : s.peek.ok ? 'Verbonden' : (s.peek.error || 'Niet bereikbaar'), s.peek.enabled && s.peek.ok ? 'ok' : (s.peek.enabled ? 'fout' : '')));
+      if (s.peek.enabled) b.appendChild(regel('Peek', !s.peek.enabled ? 'Niet gekoppeld' : s.peek.ok ? 'Verbonden' : (s.peek.error || 'Niet bereikbaar'), s.peek.enabled && s.peek.ok ? 'ok' : (s.peek.enabled ? 'fout' : '')));
       b.appendChild(regel('Apparaten', s.totals.online + ' online, ' + s.totals.known + ' bekend'));
       b.appendChild(regel('Versie', s.version + (s.demo ? ' (demo)' : '')));
     }
