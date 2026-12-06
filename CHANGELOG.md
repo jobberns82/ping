@@ -1,8 +1,8 @@
 # Wijzigingen
 
-## 0.2.2 (2026-12-07)
+## 0.2.3 (2026-12-07)
 
-- Wordt Ping geweigerd terwijl hij net nog werkte (omdat jij zelf op de router bent ingelogd), dan wacht hij 10 minuten voordat hij opnieuw inlogt. Zo word je niet meer uitgelogd zolang je in de routerpagina werkt. Bij een gewone verbindingsfout probeert hij snel opnieuw.
+- Wordt Ping geweigerd terwijl hij net nog werkte (omdat jij zelf op de router bent ingelogd), dan wacht hij 10 minuten voordat hij opnieuw inlogt. Zo word je niet meer uitgelogd zolang je in de routerpagina werkt. Bij een gewone verbindingsfout probeert hij snel opnieuw. Tijdens het wachten staat in het Router-paneel een knop Nu verbinden.
 
 ## 0.2.1 (2026-12-07)
 

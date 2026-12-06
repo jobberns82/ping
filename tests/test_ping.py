@@ -285,6 +285,15 @@ class ServerTests(unittest.TestCase):
         po.tick()
         self.assertLess(po.hold_until, time.time())   # netwerkfout: geen lange wachttijd
 
+    def test_resume_clears_hold(self):
+        app = demo_app()
+        c = login(app.test_client())
+        po = app.config["PING_POLLER"]
+        po.hold_until = time.time() + 500
+        self.assertGreater(c.get("/api/state").get_json()["hold_until"], 0)
+        self.assertEqual(c.post("/api/resume", json={}).status_code, 200)
+        self.assertEqual(c.get("/api/state").get_json()["hold_until"], 0)
+
     def test_import_from_peek(self):
         c = login(demo_app().test_client())
         r = c.post("/api/import-peek", json={}).get_json()

@@ -118,7 +118,7 @@ def create_app(config=None, start_poller=True):
         online = [d for d in devs if d["online"]]
         info = v["info"]
         return jsonify(
-            version=__version__, demo=cfg.demo, updated=v["updated"], interval=cfg.poll_seconds,
+            version=__version__, demo=cfg.demo, updated=v["updated"], interval=cfg.poll_seconds, hold_until=poller.hold_until if poller.hold_until > time.time() else 0,
             router={"ok": not v["error"] and bool(v["updated"]), "error": v["error"], **info},
             peek={"enabled": bool(peek.enabled or cfg.demo), "ok": peek.ok, "error": peek.error, "url": cfg.peek_url},
             totals={"down_bps": sum(d["down_bps"] for d in online), "up_bps": sum(d["up_bps"] for d in online),
@@ -200,6 +200,14 @@ def create_app(config=None, start_poller=True):
         if mode not in ("provider", "eigen"):
             return jsonify(error="Ongeldige stand"), 400
         return run(source.set_dns, mode)
+
+    @app.post("/api/resume")
+    def resume():
+        bad = need_login()
+        if bad:
+            return bad
+        poller.hold_until = 0.0
+        return jsonify(ok=True)
 
     @app.post("/api/ack-new")
     def ack_new():

@@ -186,6 +186,12 @@
     if (s.router.uptime != null) box.appendChild(regel('Online sinds', duration(s.router.uptime)));
     if (s.router.cpu != null) box.appendChild(regel('Processor', Math.round(s.router.cpu * 100) + '%'));
     if (s.router.mem != null) box.appendChild(regel('Geheugen', Math.round(s.router.mem * 100) + '%'));
+    if (s.hold_until) {
+      var hb = el('button', 'knop', 'Nu verbinden'); hb.type = 'button';
+      hb.title = 'Ping logt nu opnieuw in bij de router. Als jij in de routerpagina zit, word je uitgelogd.';
+      hb.addEventListener('click', function () { hb.disabled = true; post('api/resume').then(tick).catch(fail); });
+      box.appendChild(hb);
+    }
   }
 
   // ---- hoofd tekenen ----
