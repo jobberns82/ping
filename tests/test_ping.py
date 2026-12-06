@@ -1,0 +1,217 @@
+import os
+import tempfile
+import time
+import unittest
+
+os.environ.pop("DATA_DIR", None)
+
+from ping import __version__
+from ping.auth import Auth
+from ping.config import Config
+from ping.merge import build_devices
+from ping.peek import PeekClient
+from ping.poller import Poller
+from ping.router import DemoSource, Unsupported
+from ping.server import create_app
+from ping.store import Store
+from ping.usage import Usage
+from ping.util import guess_icon, is_private_mac, norm_mac
+
+
+def demo_app():
+    cfg = Config({"PING_DEMO": "1", "DATA_DIR": ""})
+    app = create_app(cfg, start_poller=False)
+    app.config["PING_POLLER"].tick()
+    return app
+
+
+def login(c):
+    r = c.post("/api/login", json={"user": "demo", "password": "demodemo"})
+    assert r.status_code == 200
+    return c
+
+
+class Util(unittest.TestCase):
+    def test_norm_mac(self):
+        self.assertEqual(norm_mac("5C-2F-AF-46-F4-72"), norm_mac("5c:2f:af:46:f4:72"))
+        self.assertEqual(norm_mac(None), "")
+
+    def test_private_mac(self):
+        self.assertTrue(is_private_mac("B2-4B-80-53-08-7E"))
+        self.assertFalse(is_private_mac("C8-FE-0F-FD-98-EB"))
+
+    def test_icon_guess(self):
+        self.assertEqual(guess_icon("HomePodKantoor"), "speaker")
+        self.assertEqual(guess_icon("onbekend ding"), "unknown")
+
+
+class UsageTests(unittest.TestCase):
+    def test_delta_and_reset(self):
+        u = Usage({})
+        now = time.time()
+        u.add([("aa", 1000)], now)           # eerste meting telt niet mee
+        u.add([("aa", 1600)], now)           # +600
+        u.add([("aa", 200)], now)            # teller begon opnieuw: +200
+        self.assertEqual(u.sum_days("aa", 1, now), 800)
+        self.assertEqual(u.total_days(7), 800)
+
+    def test_history_has_gaps_filled(self):
+        u = Usage({})
+        h = u.history("aa", 14, time.time())
+        self.assertEqual(len(h), 14)
+        self.assertTrue(all(x["bytes"] == 0 for x in h))
+
+
+class MergeTests(unittest.TestCase):
+    def test_peek_name_wins_and_offline_kept(self):
+        store = Store(None)
+        now = time.time()
+        dev = [{"mac": "5C-2F-AF-46-F4-72", "ip": "192.168.2.34", "name": "HW-energysocket", "down_bps": 5, "up_bps": 1, "traffic": 10}]
+        peek = {"5c2faf46f472": {"name": "Energiestekker", "icon": "plug", "vendor": "HomeWizard", "note": "", "privateMac": False}}
+        out = build_devices(dev, peek, store, now)
+        self.assertEqual(out[0]["name"], "Energiestekker")
+        self.assertEqual(out[0]["icon"], "plug")
+        out = build_devices([], peek, store, now + 5)
+        self.assertEqual(len(out), 1)
+        self.assertFalse(out[0]["online"])
+        self.assertEqual(out[0]["name"], "Energiestekker")
+
+    def test_fallback_to_router_name(self):
+        out = build_devices([{"mac": "aa:bb:cc:dd:ee:ff", "ip": "1.1.1.1", "name": "iPhone"}], {}, Store(None), time.time())
+        self.assertEqual(out[0]["name"], "iPhone")
+        self.assertFalse(out[0]["in_peek"])
+
+    def test_sorted_busy_first(self):
+        dev = [{"mac": "00:00:00:00:00:01", "ip": "", "name": "stil", "down_bps": 0, "up_bps": 0},
+               {"mac": "00:00:00:00:00:02", "ip": "", "name": "druk", "down_bps": 900, "up_bps": 1}]
+        out = build_devices(dev, {}, Store(None), time.time())
+        self.assertEqual(out[0]["name"], "druk")
+
+    def test_no_new_before_first_success(self):
+        store = Store(None)
+        store.touch("aa", "1.1.1.1", "x", time.time())
+        self.assertFalse(store.is_new("aa", time.time()))
+
+    def test_new_device_logic(self):
+        store = Store(None)
+        now = time.time()
+        store.data["baseline"] = now - 86400
+        store.touch("aa", "1.1.1.1", "x", now - 600)
+        self.assertTrue(store.is_new("aa", now))
+        store.ack_new()
+        self.assertFalse(store.is_new("aa", now))
+        store.touch("bb", "1.1.1.2", "y", now - 100000)
+        self.assertFalse(store.is_new("bb", now))
+
+
+class AuthTests(unittest.TestCase):
+    def test_token_and_throttle(self):
+        a = Auth(None, "job", "geheimgeheim")
+        self.assertTrue(a.check("job", "geheimgeheim"))
+        self.assertFalse(a.check("job", "fout"))
+        self.assertTrue(a.valid(a.token()))
+        self.assertFalse(a.valid("rommel"))
+        for _ in range(5):
+            a.fail("1.2.3.4")
+        self.assertGreater(a.blocked_for("1.2.3.4"), 0)
+        a.ok("1.2.3.4")
+        self.assertEqual(a.blocked_for("1.2.3.4"), 0)
+
+
+class PeekTests(unittest.TestCase):
+    def test_disabled_without_url(self):
+        p = PeekClient("", "", "")
+        self.assertFalse(p.enabled)
+        p.refresh()
+        self.assertIsNone(p.ok)
+
+    def test_error_keeps_old_names(self):
+        p = PeekClient("http://127.0.0.1:1", "u", "p", timeout=0.3)
+        p.names = {"aa": {"name": "x"}}
+        p.refresh()
+        self.assertFalse(p.ok)
+        self.assertEqual(p.names, {"aa": {"name": "x"}})
+
+
+class PollerTests(unittest.TestCase):
+    def test_failure_is_reported_not_raised(self):
+        class Boom:
+            def fetch(self):
+                raise RuntimeError("router weg")
+
+            def close(self):
+                pass
+        p = Poller(Boom(), Store(None), PeekClient("", "", ""))
+        p.tick()
+        self.assertIn("router weg", p.view()["error"])
+
+
+class ServerTests(unittest.TestCase):
+    def test_login_required(self):
+        c = demo_app().test_client()
+        self.assertEqual(c.get("/api/state").status_code, 401)
+        self.assertEqual(c.post("/api/toggle", json={"name": "guest", "enable": True}).status_code, 401)
+        self.assertEqual(c.get("/healthz").status_code, 200)
+
+    def test_wrong_password(self):
+        c = demo_app().test_client()
+        self.assertEqual(c.post("/api/login", json={"user": "demo", "password": "nee"}).status_code, 401)
+
+    def test_json_required_and_cross_site_blocked(self):
+        c = login(demo_app().test_client())
+        self.assertEqual(c.post("/api/toggle", data="x").status_code, 415)
+        r = c.post("/api/toggle", json={"name": "guest", "enable": True}, headers={"Sec-Fetch-Site": "cross-site"})
+        self.assertEqual(r.status_code, 403)
+
+    def test_state_and_csp(self):
+        c = login(demo_app().test_client())
+        r = c.get("/api/state")
+        j = r.get_json()
+        self.assertEqual(j["version"], __version__)
+        self.assertEqual(j["totals"]["known"], 12)
+        self.assertIn("script-src 'self'", r.headers["Content-Security-Policy"])
+        self.assertIn("ZimaOS server", [d["name"] for d in j["devices"]])
+        self.assertEqual(j["totals"]["new"], 1)
+
+    def test_toggle_block_dns_reboot(self):
+        c = login(demo_app().test_client())
+        self.assertEqual(c.post("/api/toggle", json={"name": "guest", "enable": True}).status_code, 200)
+        self.assertEqual(c.post("/api/toggle", json={"name": "wifi", "enable": True}).status_code, 400)
+        self.assertEqual(c.post("/api/toggle", json={"name": "guest", "enable": "ja"}).status_code, 400)
+        self.assertEqual(c.post("/api/block", json={"mac": "c8:fe:0f:fd:98:eb", "blocked": True}).status_code, 200)
+        self.assertEqual(c.post("/api/block", json={"mac": "kapot", "blocked": True}).status_code, 400)
+        self.assertEqual(c.post("/api/dns", json={"mode": "provider"}).status_code, 200)
+        self.assertEqual(c.get("/api/capabilities").get_json()["dns_mode"], "provider")
+        self.assertEqual(c.post("/api/dns", json={"mode": "x"}).status_code, 400)
+        self.assertEqual(c.post("/api/reboot", json={}).status_code, 400)
+        self.assertEqual(c.post("/api/reboot", json={"confirm": True}).status_code, 200)
+        self.assertEqual(c.post("/api/reserve", json={"mac": "c8fe0ffd98eb", "ip": "999"}).status_code, 400)
+        self.assertEqual(c.post("/api/reserve", json={"mac": "c8fe0ffd98eb", "ip": "192.168.2.3"}).status_code, 200)
+
+    def test_unsupported_is_501(self):
+        app = demo_app()
+        src = app.config["PING_SOURCE"]
+        src.block = lambda *a: (_ for _ in ()).throw(Unsupported("nee"))
+        c = login(app.test_client())
+        self.assertEqual(c.post("/api/block", json={"mac": "c8fe0ffd98eb", "blocked": True}).status_code, 501)
+
+    def test_export_and_history(self):
+        c = login(demo_app().test_client())
+        self.assertIn("naam,ip,mac", c.get("/api/export.csv").get_data(as_text=True))
+        self.assertEqual(len(c.get("/api/device/c8fe0ffd98eb").get_json()["days"]), 14)
+
+    def test_static_files_and_version_files(self):
+        c = demo_app().test_client()
+        self.assertEqual(c.get("/").status_code, 200)
+        self.assertEqual(c.get("/ping.js").status_code, 200)
+        root = os.path.dirname(os.path.dirname(__file__))
+        self.assertEqual(open(os.path.join(root, "VERSION")).read().strip(), __version__)
+        self.assertIn("ping.css?v=" + __version__, c.get("/").get_data(as_text=True))
+
+    def test_config_problems(self):
+        self.assertTrue(Config({"PING_USER": "a", "PING_PASSWORD": "kort"}).problems())
+        self.assertFalse(Config({"PING_USER": "a", "PING_PASSWORD": "langgenoeg", "ROUTER_PASSWORD": "x"}).problems())
+
+
+if __name__ == "__main__":
+    unittest.main()

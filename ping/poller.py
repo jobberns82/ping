@@ -1,0 +1,72 @@
+"""Vraagt de router elke paar seconden om de status en bewaart het resultaat. Eén sessie, één lijn naar de router."""
+import threading
+import time
+from collections import deque
+
+from .merge import build_devices
+from .usage import Usage
+from .util import norm_mac
+
+
+class Poller:
+    def __init__(self, source, store, peek, interval=3.0, peek_refresh=60.0, history=120):
+        self.source, self.store, self.peek = source, store, peek
+        self.interval, self.peek_refresh = interval, peek_refresh
+        self.lock = threading.Lock()
+        self.snapshot = None
+        self.error = ""
+        self.updated = 0.0
+        self.history = deque(maxlen=history)
+        self.usage = Usage(store.data)
+        self._peek_at = 0.0
+        self._stop = threading.Event()
+        self.thread = None
+
+    def start(self):
+        self.thread = threading.Thread(target=self._loop, name="poller", daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self._stop.set()
+        self.source.close()
+
+    def _loop(self):
+        fails = 0
+        while not self._stop.is_set():
+            self.tick()
+            fails = fails + 1 if self.error else 0
+            self._stop.wait(min(30.0, self.interval * (1 + fails)))
+
+    def tick(self, now=None):
+        now = now or time.time()
+        if self.peek.enabled and now - self._peek_at >= self.peek_refresh:
+            self._peek_at = now
+            self.peek.refresh()
+        try:
+            data = self.source.fetch()
+        except Exception as e:
+            with self.lock:
+                self.error = f"{type(e).__name__}: {e}"[:200]
+            return
+        if self.store.data.get("baseline") is None:
+            self.store.data["baseline"] = now   # vanaf nu telt een onbekend apparaat als nieuw
+        with self.lock:
+            self.usage.add([(norm_mac(d["mac"]), d.get("traffic")) for d in data["devices"]], now)
+        blocked = self.source.blocked_macs() if hasattr(self.source, "blocked_macs") else set()
+        devices = build_devices(data["devices"], self.peek.names, self.store, now, self.usage, blocked)
+        down = sum(d["down_bps"] for d in devices)
+        up = sum(d["up_bps"] for d in devices)
+        with self.lock:
+            self.snapshot = {"devices": devices, "info": data.get("info", {})}
+            self.store.dirty = True
+            self.error, self.updated = "", now
+            self.history.append({"t": round(now), "down": down, "up": up})
+        self.store.save()
+
+    def view(self):
+        with self.lock:
+            snap = self.snapshot or {"devices": [], "info": {}}
+            return {
+                "devices": list(snap["devices"]), "info": dict(snap["info"]),
+                "error": self.error, "updated": self.updated, "history": list(self.history),
+            }

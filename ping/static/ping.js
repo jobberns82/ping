@@ -1,0 +1,385 @@
+'use strict';
+// Alles wat uit het netwerk komt (namen) wordt alleen met textContent getoond, nooit als HTML.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = null, caps = null, capsAt = 0, filter = 'alles', zoek = '', periode = 'today', timer = null, open = null;
+  var PER = {
+    today: ['Verbruik vandaag', 'vandaag'], week: ['Verbruik 7 dagen', '7 dagen'], month: ['Verbruik 30 dagen', '30 dagen']
+  };
+
+  function api(path, opts) {
+    opts = opts || {};
+    opts.credentials = 'same-origin';
+    if (opts.body) opts.headers = { 'Content-Type': 'application/json' };
+    return fetch(path, opts);
+  }
+  function post(path, body) {
+    return api(path, { method: 'POST', body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Mislukt'); return j; });
+    });
+  }
+
+  // ---- snelheden en grootten ----
+  function speed(bps) {
+    var m = bps / 1e6;
+    if (m >= 100) return [m.toFixed(0), 'Mbit/s'];
+    if (m >= 1) return [m.toFixed(1).replace('.', ','), 'Mbit/s'];
+    var k = bps / 1e3;
+    if (k >= 1) return [k.toFixed(0), 'kbit/s'];
+    return [Math.round(bps) + '', 'bit/s'];
+  }
+  function speedText(bps) { var s = speed(bps); return s[0] + ' ' + s[1]; }
+  function bytesParts(n) {
+    var u = ['B', 'kB', 'MB', 'GB', 'TB'], i = 0;
+    while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+    return [(i >= 3 ? n.toFixed(1) : n.toFixed(0)).replace('.', ','), u[i]];
+  }
+  function bytes(n) { if (n == null) return '-'; var p = bytesParts(n); return p[0] + ' ' + p[1]; }
+  function duration(s) {
+    if (s == null) return '';
+    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    return d ? d + ' d ' + h + ' u' : h ? h + ' u ' + m + ' min' : m + ' min';
+  }
+  function ago(t) {
+    if (!t) return 'eerder';
+    var s = Math.max(0, Date.now() / 1000 - t);
+    if (s < 90) return 'zojuist';
+    if (s < 3600) return Math.round(s / 60) + ' min geleden';
+    if (s < 86400) return Math.round(s / 3600) + ' u geleden';
+    return Math.round(s / 86400) + ' d geleden';
+  }
+
+  // ---- bouwstenen ----
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function icon(name) {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), u = document.createElementNS(ns, 'use');
+    u.setAttribute('href', '#i-' + name);
+    s.appendChild(u);
+    return s;
+  }
+  function regel(k, v, cls) {
+    var r = el('div', 'regel'); r.appendChild(el('span', null, k)); r.appendChild(el('b', cls || '', v)); return r;
+  }
+  function spark(values, line, fill) {
+    if (!values.length) { line.setAttribute('d', ''); fill.setAttribute('d', ''); return; }
+    var max = Math.max.apply(null, values.concat([1])), n = values.length;
+    var d = values.map(function (v, i) {
+      return (i ? 'L' : 'M') + (n === 1 ? 120 : i * 120 / (n - 1)).toFixed(1) + ' ' + (33 - (v / max) * 27).toFixed(1);
+    }).join(' ');
+    line.setAttribute('d', d);
+    fill.setAttribute('d', d + ' L120 36 L0 36Z');
+  }
+
+  // Eigen bevestigingsvenster in plaats van confirm(), zodat het er hetzelfde uitziet
+  function vraag(titel, tekst, knop, gevaar) {
+    return new Promise(function (resolve) {
+      var dlg = $('vraag'), ja = $('vraag-ja'), nee = $('vraag-nee');
+      $('vraag-titel').textContent = titel; $('vraag-tekst').textContent = tekst;
+      ja.textContent = knop || 'Doorgaan'; ja.classList.toggle('gevaar', !!gevaar);
+      function klaar(v) { ja.onclick = nee.onclick = dlg.onclose = null; if (dlg.open) dlg.close(); resolve(v); }
+      ja.onclick = function () { klaar(true); }; nee.onclick = function () { klaar(false); };
+      dlg.onclose = function () { klaar(false); };
+      dlg.showModal();
+    });
+  }
+
+  // ---- lijst ----
+  function matches(d) {
+    if (filter === 'actief' && !(d.online && d.down_bps + d.up_bps > 0)) return false;
+    if (filter === 'offline' && d.online) return false;
+    if (filter === 'nieuw' && !d.new) return false;
+    if (!zoek) return true;
+    var hay = (d.name + ' ' + d.ip + ' ' + d.vendor + ' ' + d.router_name + ' ' + d.note).toLowerCase();
+    return zoek.split(/\s+/).every(function (w) { return hay.indexOf(w) !== -1; });
+  }
+
+  function row(d, maxBps) {
+    var r = el('div', 'rij' + (d.online ? '' : ' offline'));
+    r.tabIndex = 0; r.setAttribute('role', 'button');
+    var ico = el('div', 'ico'); ico.appendChild(icon(d.icon || 'unknown')); r.appendChild(ico);
+    var naam = el('div', 'naam'), b = el('b', null, d.name);
+    if (d.blocked) b.appendChild(el('span', 'badge geblokkeerd', 'Geblokkeerd'));
+    else if (d.new) b.appendChild(el('span', 'badge', 'Nieuw'));
+    naam.appendChild(b);
+    var sub = [];
+    if (d.vendor) sub.push(d.vendor); else if (d.private_mac) sub.push('Privé-adres');
+    if (d.ip) sub.push(d.ip);
+    if (d.note) sub.push(d.note);
+    if (!d.online) sub.push('offline, ' + ago(d.last_seen));
+    naam.appendChild(el('span', null, sub.join(' · '))); r.appendChild(naam);
+    var snel = el('div', 'snel'), bar = el('div', 'bar'), fill = el('i');
+    fill.style.width = (d.online ? Math.min(100, (d.down_bps + d.up_bps) / maxBps * 100) : 0) + '%';
+    bar.appendChild(fill); snel.appendChild(bar);
+    var g = el('div', 'getal');
+    g.appendChild(el('span', 'd', '↓ ' + speedText(d.down_bps)));
+    g.appendChild(el('span', 'u', '↑ ' + speedText(d.up_bps)));
+    g.appendChild(el('span', 'v', bytes(d[periode])));
+    snel.appendChild(g); r.appendChild(snel);
+    var tot = el('div', 'tot');
+    tot.appendChild(el('b', null, bytes(d[periode])));
+    tot.appendChild(el('span', null, PER[periode][1]));
+    r.appendChild(tot);
+    function openen() { openDevice(d.mac); }
+    r.addEventListener('click', openen);
+    r.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openen(); } });
+    return r;
+  }
+
+  // ---- zijkolom ----
+  function switchRij(titel, sub, aan, onClick) {
+    var r = el('div', 'sw'), t = el('span', null, titel); t.appendChild(el('small', null, sub));
+    var b = el('button', 'tg' + (aan ? ' aan' : '')); b.type = 'button';
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', aan ? 'true' : 'false'); b.setAttribute('aria-label', titel);
+    b.addEventListener('click', function () { b.disabled = true; onClick().finally(function () { b.disabled = false; }); });
+    r.appendChild(t); r.appendChild(b); return r;
+  }
+  function fail(e) { var m = $('melding'); m.hidden = false; m.replaceChildren(el('span', null, e.message || 'Mislukt')); }
+
+  function sidebar() {
+    var box = $('snelregels'), s = state, c = caps; box.replaceChildren();
+    if (!c) { $('snel').hidden = true; return; }
+    var tog = (s.router.toggles || {}), shown = 0;
+    [['guest', 'Gastnetwerk'], ['iot', 'IoT-netwerk']].forEach(function (t) {
+      if (c.toggles.indexOf(t[0]) === -1 || tog[t[0]] === undefined) return;
+      shown++;
+      box.appendChild(switchRij(t[1], tog[t[0]] ? 'Aan' : 'Uit', tog[t[0]], function () {
+        var nu = !tog[t[0]];
+        return vraag(t[1] + (nu ? ' aanzetten' : ' uitzetten') + '?', 'Dit past een instelling van de router aan.', nu ? 'Aanzetten' : 'Uitzetten')
+          .then(function (ja) { return ja ? post('api/toggle', { name: t[0], enable: nu }).then(tick) : null; }).catch(fail);
+      }));
+    });
+    if (c.dns) {
+      shown++;
+      var r = el('div', 'sw'), t = el('span', null, 'DNS'); t.appendChild(el('small', null, c.dns_mode === 'provider' ? 'Van de provider' : 'Eigen DNS'));
+      var k = el('div', 'keuze');
+      [['eigen', 'Eigen'], ['provider', 'Provider']].forEach(function (m) {
+        var b = el('button', c.dns_mode === m[0] ? 'aan' : '', m[1]); b.type = 'button';
+        b.addEventListener('click', function () {
+          if (c.dns_mode === m[0]) return;
+          vraag('DNS wisselen naar ' + m[1].toLowerCase() + '?', 'Het internet kan even haperen terwijl de router de wijziging doorvoert.', 'Wisselen')
+            .then(function (ja) { return ja ? post('api/dns', { mode: m[0] }).then(function () { c.dns_mode = m[0]; sidebar(); }) : null; }).catch(fail);
+        });
+        k.appendChild(b);
+      });
+      r.appendChild(t); r.appendChild(k); box.appendChild(r);
+    }
+    if (c.reboot) {
+      shown++;
+      var rb = el('button', 'knop gevaar', 'Router herstarten'); rb.type = 'button';
+      rb.addEventListener('click', function () {
+        vraag('Router herstarten?', 'Het hele netwerk is een paar minuten weg.', 'Herstarten', true)
+          .then(function (ja) { return ja ? post('api/reboot', { confirm: true }) : null; }).catch(fail);
+      });
+      box.appendChild(rb);
+    }
+    $('snel').hidden = !shown;
+  }
+
+  function routerPanel() {
+    var s = state, box = $('routerregels'); box.replaceChildren();
+    box.appendChild(regel('Internet', s.router.internet === 'connected' ? 'Verbonden' : (s.router.internet || '-'), s.router.internet === 'connected' ? 'ok' : ''));
+    if (s.router.uptime != null) box.appendChild(regel('Online sinds', duration(s.router.uptime)));
+    if (s.router.cpu != null) box.appendChild(regel('Processor', Math.round(s.router.cpu * 100) + '%'));
+    if (s.router.mem != null) box.appendChild(regel('Geheugen', Math.round(s.router.mem * 100) + '%'));
+  }
+
+  // ---- hoofd tekenen ----
+  function render() {
+    var s = state; if (!s) return;
+    var stuk = !s.router.ok;
+    $('live').classList.toggle('stuk', stuk);
+    $('livetekst').textContent = stuk ? 'Router niet bereikbaar' : 'Live, elke ' + (s.interval % 1 ? s.interval : Math.round(s.interval)) + ' seconden';
+
+    var mel = $('melding'), delen = [];
+    if (s.router.error) delen.push('Router: ' + s.router.error);
+    if (s.peek.enabled && s.peek.ok === false) delen.push('Peek: ' + (s.peek.error || 'niet bereikbaar') + ' (oude namen blijven getoond)');
+    if (!s.peek.enabled) delen.push('Peek is niet gekoppeld: namen komen van de router.');
+    mel.replaceChildren();
+    if (s.totals.new) {
+      mel.appendChild(el('span', null, s.totals.new + (s.totals.new === 1 ? ' nieuw apparaat op je netwerk. ' : ' nieuwe apparaten op je netwerk. ')));
+      var ack = el('button', 'small', 'Alles bekend'); ack.type = 'button';
+      ack.addEventListener('click', function () { post('api/ack-new').then(tick).catch(fail); });
+      mel.appendChild(ack);
+    }
+    if (delen.length) mel.appendChild(el('span', null, (s.totals.new ? ' ' : '') + delen.join(' ')));
+    mel.hidden = !mel.childNodes.length;
+    $('seg-nieuw').hidden = !s.totals.new;
+    if (filter === 'nieuw' && !s.totals.new) setFilter('alles');
+
+    var d = speed(s.totals.down_bps), u = speed(s.totals.up_bps);
+    $('t-down').textContent = d[0]; $('t-down-u').textContent = d[1];
+    $('t-up').textContent = u[0]; $('t-up-u').textContent = u[1];
+    $('t-online').textContent = s.totals.online; $('t-known').textContent = 'van ' + s.totals.known;
+    var tp = bytesParts(s.totals[periode]);
+    $('t-per-k').textContent = PER[periode][0]; $('t-per').textContent = tp[0]; $('t-per-u').textContent = tp[1];
+    spark(s.history.map(function (h) { return h.down; }), $('sp-down-l'), $('sp-down-f'));
+    spark(s.history.map(function (h) { return h.up; }), $('sp-up-l'), $('sp-up-f'));
+
+    var list = s.devices.filter(matches), max = 1;
+    s.devices.forEach(function (x) { max = Math.max(max, x.down_bps + x.up_bps); });
+    var frag = document.createDocumentFragment();
+    list.forEach(function (x) { frag.appendChild(row(x, max)); });
+    $('lijst').replaceChildren(frag);
+    $('leeg').hidden = list.length > 0;
+    routerPanel(); sidebar();
+  }
+
+  function loadCaps() {
+    return api('api/capabilities').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { caps = j; capsAt = Date.now(); } });
+  }
+  function tick() {
+    var p = Date.now() - capsAt > 30000 ? loadCaps() : Promise.resolve();
+    return p.then(function () { return api('api/state'); }).then(function (r) {
+      if (r.status === 401) { showLogin(); return null; }
+      return r.json();
+    }).then(function (j) { if (j) { state = j; render(); } })
+      .catch(function () { $('live').classList.add('stuk'); $('livetekst').textContent = 'Geen verbinding met Ping'; });
+  }
+
+  // ---- detailvenster ----
+  function openDevice(mac) {
+    var d = state.devices.filter(function (x) { return x.mac === mac; })[0]; if (!d) return;
+    open = mac;
+    $('dev-ico').replaceChildren(icon(d.icon || 'unknown'));
+    $('dev-naam').textContent = d.name;
+    $('dev-sub').textContent = d.online ? 'Online' : 'Offline, ' + ago(d.last_seen);
+    var box = $('dev-regels'); box.replaceChildren();
+    box.appendChild(regel('IP-adres', d.ip || '-'));
+    box.appendChild(regel('MAC-adres', d.mac.replace(/(..)(?=.)/g, '$1:') + (d.private_mac ? ' (privé)' : '')));
+    box.appendChild(regel('Fabrikant', d.vendor || (d.private_mac ? 'Privé-adres' : 'Onbekend')));
+    if (d.router_name && d.router_name !== d.name) box.appendChild(regel('Naam bij router', d.router_name));
+    if (d.note) box.appendChild(regel('Notitie', d.note));
+    if (d.online) {
+      box.appendChild(regel('Nu', '↓ ' + speedText(d.down_bps) + '  ↑ ' + speedText(d.up_bps)));
+      if (d.online_seconds != null) box.appendChild(regel('Verbonden sinds', duration(d.online_seconds)));
+    }
+    box.appendChild(regel('Vandaag', bytes(d.today)));
+    box.appendChild(regel('7 dagen', bytes(d.week)));
+    box.appendChild(regel('30 dagen', bytes(d.month)));
+    $('dev-fout').textContent = '';
+    var acts = $('dev-acties'); acts.replaceChildren();
+    if (caps && caps.reserve && d.ip) {
+      var v = el('button', null, 'Vast IP maken'); v.type = 'button';
+      v.addEventListener('click', function () {
+        vraag('Vast IP maken?', d.name + ' krijgt altijd ' + d.ip + ' van de router.', 'Vastzetten')
+          .then(function (ja) { return ja ? post('api/reserve', { mac: d.mac, ip: d.ip }).then(function () { $('dev-fout').textContent = 'Vast IP ingesteld.'; }) : null; })
+          .catch(function (e) { $('dev-fout').textContent = e.message; });
+      });
+      acts.appendChild(v);
+    }
+    if (caps && caps.block) {
+      var bl = el('button', d.blocked ? '' : 'gevaar', d.blocked ? 'Deblokkeren' : 'Blokkeren'); bl.type = 'button';
+      bl.addEventListener('click', function () {
+        vraag((d.blocked ? 'Deblokkeren' : 'Blokkeren') + '?', d.blocked ? d.name + ' mag weer het internet op.' : d.name + ' kan niet meer online tot je dit terugdraait.', d.blocked ? 'Deblokkeren' : 'Blokkeren', !d.blocked)
+          .then(function (ja) { return ja ? post('api/block', { mac: d.mac, blocked: !d.blocked }).then(function () { $('dev').close(); return tick(); }) : null; })
+          .catch(function (e) { $('dev-fout').textContent = e.message; });
+      });
+      acts.appendChild(bl);
+    }
+    if (state.peek.url) {
+      var a = el('a', 'knoplink', 'Naam wijzigen in Peek'); a.href = state.peek.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      acts.appendChild(a);
+    }
+    acts.hidden = !acts.childNodes.length;
+    drawChart([]);
+    $('dev').showModal();
+    api('api/device/' + mac).then(function (r) { return r.json(); }).then(function (j) { if (open === mac) drawChart(j.days || []); });
+  }
+  function drawChart(days) {
+    var svg = $('dev-grafiek'), ns = 'http://www.w3.org/2000/svg'; svg.replaceChildren();
+    if (!days.length) { $('dev-van').textContent = ''; $('dev-tot').textContent = ''; return; }
+    var max = Math.max.apply(null, days.map(function (x) { return x.bytes; }).concat([1]));
+    days.forEach(function (x, i) {
+      var h = Math.max(2, x.bytes / max * 84), r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', i * 20); r.setAttribute('y', 90 - h); r.setAttribute('width', 16); r.setAttribute('height', h); r.setAttribute('rx', 3);
+      if (!x.bytes) r.setAttribute('class', 'nul');
+      var t = document.createElementNS(ns, 'title'); t.textContent = x.day + ': ' + bytes(x.bytes); r.appendChild(t);
+      svg.appendChild(r);
+    });
+    var dd = days[0].day.split('-'); $('dev-van').textContent = dd[2] + '/' + dd[1]; $('dev-tot').textContent = 'vandaag';
+  }
+  $('devsluit').addEventListener('click', function () { $('dev').close(); });
+  $('dev').addEventListener('close', function () { open = null; });
+  $('dev').addEventListener('click', function (e) { if (e.target === this) this.close(); });
+
+  // ---- inloggen, thema, filters ----
+  function showApp() {
+    document.body.classList.remove('inlog');
+    $('inlog').hidden = true; $('app').hidden = false;
+    tick(); clearInterval(timer); timer = setInterval(tick, 3000);
+  }
+  function showLogin() {
+    clearInterval(timer);
+    document.body.classList.add('inlog');
+    $('app').hidden = true; $('inlog').hidden = false;
+  }
+  $('loginform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('loginfout').textContent = '';
+    api('api/login', { method: 'POST', body: JSON.stringify({ user: $('user').value, password: $('pass').value }) })
+      .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
+      .then(function (a) { if (a[0]) { $('pass').value = ''; showApp(); } else $('loginfout').textContent = a[1].error || 'Inloggen mislukt'; })
+      .catch(function () { $('loginfout').textContent = 'Geen verbinding'; });
+  });
+
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('ping-thema', t); } catch (e) { /* niet erg */ }
+    $('themaicoon').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
+  }
+  setTheme(document.documentElement.getAttribute('data-theme'));
+  $('themaknop').addEventListener('click', function () {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  function setFilter(f) {
+    filter = f;
+    Array.prototype.forEach.call($('seg').children, function (c) { c.classList.toggle('aan', c.getAttribute('data-f') === f); });
+  }
+  $('seg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    setFilter(b.getAttribute('data-f')); render();
+  });
+  $('periode').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    periode = b.getAttribute('data-p');
+    Array.prototype.forEach.call($('periode').children, function (c) { c.classList.toggle('aan', c === b); });
+    render();
+  });
+  $('zoek').addEventListener('input', function () { zoek = this.value.trim().toLowerCase(); render(); });
+
+  // ---- instellingen ----
+  function ja(v) { return v ? 'Ja' : 'Nee'; }
+  $('instknop').addEventListener('click', function () {
+    var s = state, c = caps; $('instregels').replaceChildren(); $('capregels').replaceChildren();
+    if (s) {
+      var b = $('instregels');
+      b.appendChild(regel('Router', s.router.ok ? 'Verbonden' : (s.router.error || 'Niet bereikbaar'), s.router.ok ? 'ok' : 'fout'));
+      b.appendChild(regel('Peek', !s.peek.enabled ? 'Niet gekoppeld' : s.peek.ok ? 'Verbonden' : (s.peek.error || 'Niet bereikbaar'), s.peek.enabled && s.peek.ok ? 'ok' : (s.peek.enabled ? 'fout' : '')));
+      b.appendChild(regel('Apparaten', s.totals.online + ' online, ' + s.totals.known + ' bekend'));
+      b.appendChild(regel('Versie', s.version + (s.demo ? ' (demo)' : '')));
+    }
+    if (c) {
+      var k = $('capregels');
+      k.appendChild(regel('Gast- en IoT-netwerk', c.toggles.length ? c.toggles.map(function (t) { return t === 'guest' ? 'Gast' : t === 'iot' ? 'IoT' : t; }).join(', ') : 'Niet beschikbaar', c.toggles.length ? 'ok' : 'mid'));
+      k.appendChild(regel('Router herstarten', ja(c.reboot), c.reboot ? 'ok' : 'mid'));
+      k.appendChild(regel('Vaste IP\'s', ja(c.reserve), c.reserve ? 'ok' : 'mid'));
+      k.appendChild(regel('Apparaten blokkeren', ja(c.block), c.block ? 'ok' : 'mid'));
+      k.appendChild(regel('DNS wisselen', ja(c.dns), c.dns ? 'ok' : 'mid'));
+      $('methoden').textContent = c.methods.length ? c.methods.join(', ') : 'Nog niet ingelogd op de router.';
+    }
+    $('inst').showModal();
+  });
+  $('instsluit').addEventListener('click', function () { $('inst').close(); });
+  $('inst').addEventListener('click', function (e) { if (e.target === this) this.close(); });
+  $('uitlog').addEventListener('click', function () {
+    api('api/logout', { method: 'POST' }).then(function () { $('inst').close(); state = null; caps = null; showLogin(); });
+  });
+
+  api('api/me').then(function (r) { if (r.ok) showApp(); else showLogin(); }).catch(showLogin);
+})();

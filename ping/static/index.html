@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ping</title>
+<meta name="theme-color" content="#0f1322">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="ping.css?v=0.1.0">
+<script src="theme.js"></script>
+</head>
+<body class="inlog">
+<svg class="sprite" aria-hidden="true"><defs>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-tablet" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+<symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></symbol>
+<symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="5"/><circle cx="12" cy="15" r="2.5"/></symbol>
+<symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 13V9M16 13V9M5 6.5a10 10 0 0 1 14 0"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></symbol>
+<symbol id="i-game" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M8 10v5M5.5 12.5h5M16 11.5h.01M18 13.5h.01"/></symbol>
+<symbol id="i-iot" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+<symbol id="i-thermostat" viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></symbol>
+<symbol id="i-airco" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="8" rx="2"/><path d="M7 16c0 2 2 2 2 4M12 16c0 2 2 2 2 4M17 16c0 2 2 2 2 4"/></symbol>
+<symbol id="i-heater" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+<symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C10 6 12 3 14.5 4.5c2 1.3 0 4.5-2.5 5.7zM13.8 12c4.2-2 7.2 0 5.7 2.5-1.3 2-4.5 0-5.7-2.5zM12 13.8c2 4.2 0 7.200-2.500 5.700-2-1.300 0-4.500 2.500-5.700zM10.200 12C6 14 3 12 4.500 9.500c1.300-2 4.500 0 5.700 2.500z"/></symbol>
+<symbol id="i-purifier" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h6"/></symbol>
+<symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.800 7.800a6 6 0 0 0 0 8.400M16.200 7.800a6 6 0 0 1 0 8.400M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0z"/><path d="M12 17v4"/></symbol>
+<symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-doorbell" viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="1.500"/><circle cx="12" cy="15" r="2"/></symbol>
+<symbol id="i-vacuum" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-blinds" viewBox="0 0 24 24"><path d="M4 4h16M5 8h14M5 12h14M5 16h14M12 16v4"/></symbol>
+<symbol id="i-hub" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M10 10.500 6.500 7.500M14 10.500l3.500-3M10 13.500l-3.500 3M14 13.500l3.500 3"/></symbol>
+<symbol id="i-smoke" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3"/></symbol>
+<symbol id="i-solar" viewBox="0 0 24 24"><path d="M4 20 6 10h12l2 10zM12 10v10M5 15h14"/><circle cx="12" cy="4.500" r="1.500"/></symbol>
+<symbol id="i-ev" viewBox="0 0 24 24"><path d="M5 17V9l2-4h10l2 4v8M3 17h18M7 13h.01M17 13h.01"/><path d="M12 7l-2 3h4l-2 3"/></symbol>
+<symbol id="i-unknown" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17h.01"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.100a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.100a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <section id="inlog" class="inlogkaart">
+    <img class="inlogLogo" src="logo.svg" alt="">
+    <h1>Ping</h1>
+    <form id="loginform" autocomplete="on">
+      <label>Gebruikersnaam<input id="user" name="username" autocomplete="username" required></label>
+      <label>Wachtwoord<input id="pass" name="password" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="loginfout" role="alert"></p>
+      <button class="primary" type="submit">Inloggen</button>
+    </form>
+  </section>
+
+  <main id="app" hidden>
+    <header class="kop">
+      <div class="titel"><img class="logo" src="logo.svg" alt=""><h1>Ping</h1><span class="live" id="live"><i></i><span id="livetekst">Verbinden...</span></span></div>
+      <div class="rechts">
+        <button class="icoknop rand" id="themaknop" type="button" aria-label="Licht of donker"><svg width="18" height="18"><use id="themaicoon" href="#i-moon"/></svg></button>
+        <button class="icoknop rand" id="instknop" type="button" aria-label="Instellingen"><svg width="18" height="18"><use href="#i-gear"/></svg></button>
+      </div>
+    </header>
+
+    <div class="melding" id="melding" hidden></div>
+
+    <section class="tegels">
+      <div class="tegel down"><div class="kopje">Download</div><div class="groot"><span id="t-down">0</span><small id="t-down-u">Mbit/s</small></div>
+        <svg class="spark" viewBox="0 0 120 36" preserveAspectRatio="none"><path class="fill" id="sp-down-f"/><path class="line" id="sp-down-l"/></svg></div>
+      <div class="tegel up"><div class="kopje">Upload</div><div class="groot"><span id="t-up">0</span><small id="t-up-u">Mbit/s</small></div>
+        <svg class="spark" viewBox="0 0 120 36" preserveAspectRatio="none"><path class="fill" id="sp-up-f"/><path class="line" id="sp-up-l"/></svg></div>
+      <div class="tegel"><div class="kopje">Online</div><div class="groot"><span id="t-online">0</span><small id="t-known"></small></div></div>
+      <div class="tegel"><div class="kopje" id="t-per-k">Verbruik vandaag</div><div class="groot"><span id="t-per">0</span><small id="t-per-u">GB</small></div></div>
+    </section>
+
+    <div class="midden">
+      <section class="paneel">
+        <div class="balk">
+          <label class="zoek"><svg width="17" height="17"><use href="#i-search"/></svg><input id="zoek" type="search" placeholder="Zoek op naam, IP of merk" autocomplete="off"></label>
+          <div class="seg" id="seg" role="tablist">
+            <button type="button" class="aan" data-f="alles">Alles</button>
+            <button type="button" data-f="actief">Actief</button>
+            <button type="button" data-f="nieuw" id="seg-nieuw" hidden>Nieuw</button>
+            <button type="button" data-f="offline">Offline</button>
+          </div>
+          <div class="seg periode" id="periode" role="tablist">
+            <button type="button" class="aan" data-p="today">Dag</button>
+            <button type="button" data-p="week">Week</button>
+            <button type="button" data-p="month">Maand</button>
+          </div>
+        </div>
+        <div id="lijst"></div>
+        <p class="leeg" id="leeg" hidden>Geen apparaten gevonden</p>
+      </section>
+
+      <aside class="zij">
+        <section class="paneel kaart" id="snel" hidden>
+          <div class="kopje">Snelle functies</div>
+          <div id="snelregels"></div>
+        </section>
+        <section class="paneel kaart">
+          <div class="kopje">Router</div>
+          <div class="regels" id="routerregels"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<dialog id="inst">
+  <div class="dkop"><h2>Instellingen</h2><button class="icoknop" id="instsluit" type="button" aria-label="Sluiten"><svg width="18" height="18"><use href="#i-close"/></svg></button></div>
+  <div class="regels" id="instregels"></div>
+  <div class="kopje sub">Wat jouw router kan</div>
+  <div class="regels" id="capregels"></div>
+  <details class="meth"><summary>Beschikbare routeropdrachten</summary><p id="methoden"></p></details>
+  <div class="dvoet"><a class="knoplink" href="api/export.csv" download>Apparaten exporteren (CSV)</a><button type="button" id="uitlog">Uitloggen</button></div>
+</dialog>
+
+<dialog id="dev">
+  <div class="dkop"><div class="dtitel"><div class="ico" id="dev-ico"></div><div><h2 id="dev-naam"></h2><span class="muted" id="dev-sub"></span></div></div>
+    <button class="icoknop" id="devsluit" type="button" aria-label="Sluiten"><svg width="18" height="18"><use href="#i-close"/></svg></button></div>
+  <div class="regels" id="dev-regels"></div>
+  <div class="kopje sub">Laatste 14 dagen</div>
+  <svg id="dev-grafiek" class="grafiek" viewBox="0 0 280 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="grafas"><span id="dev-van"></span><span id="dev-tot"></span></div>
+  <p class="error" id="dev-fout" role="alert"></p>
+  <div class="dvoet acties" id="dev-acties"></div>
+</dialog>
+
+<dialog id="vraag">
+  <h2 id="vraag-titel"></h2>
+  <p id="vraag-tekst" class="vraagtekst"></p>
+  <div class="dvoet acties"><button type="button" id="vraag-nee">Annuleren</button><button type="button" class="primary" id="vraag-ja">Doorgaan</button></div>
+</dialog>
+
+<script src="ping.js?v=0.1.0"></script>
+</body>
+</html>

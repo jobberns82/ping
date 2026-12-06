@@ -1,0 +1,23 @@
+# Ping: apparaten, verbruik en routerfuncties voor je thuisnetwerk
+services:
+  ping:
+    image: ghcr.io/jobberns82/ping:latest
+    container_name: ping
+    restart: unless-stopped
+    ports:
+      - "6002:6002"
+    environment:
+      PORT: "6002"
+      TZ: Europe/Amsterdam
+      # Inloggen op Ping zelf
+      PING_USER: "kies-een-gebruikersnaam"
+      PING_PASSWORD: "kies-een-sterk-wachtwoord"
+      # De router (TP-Link Archer BE230)
+      ROUTER_URL: "http://192.168.2.1"
+      ROUTER_PASSWORD: "wachtwoord-van-de-router"
+      # Namen en notities uit Peek (optioneel)
+      PEEK_URL: "http://192.168.2.3:6001"
+      PEEK_USER: "peek-gebruikersnaam"
+      PEEK_PASSWORD: "peek-wachtwoord"
+    volumes:
+      - /DATA/AppData/ping/data:/data
