@@ -201,12 +201,24 @@ def create_app(config=None, start_poller=True):
             return jsonify(error="Ongeldige stand"), 400
         return run(source.set_dns, mode)
 
-    @app.post("/api/resume")
-    def resume():
+    @app.post("/api/connection")
+    def connection():
+        """Loskoppelen: uitloggen bij de router en 30 minuten niet meten. Verbinden: meteen weer verder."""
         bad = need_login()
         if bad:
             return bad
-        poller.hold_until = 0.0
+        b = request.get_json(silent=True) or {}
+        if not isinstance(b.get("connected"), bool):
+            return jsonify(error="connected (true of false) verwacht"), 400
+        if b["connected"]:
+            poller.hold_until = 0.0
+        else:
+            poller.hold_until = time.time() + 1800
+            poller.was_held = False
+            try:
+                source.close()
+            except Exception:
+                pass
         return jsonify(ok=True)
 
     @app.post("/api/ack-new")
