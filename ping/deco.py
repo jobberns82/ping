@@ -31,10 +31,16 @@ class DecoProbe:
         from tplinkrouterc6u import TPLinkDecoClient
         out = {}
         with self.lock:
+            # De Deco heeft een eigen (zelf ondertekend) certificaat: alleen voor deze lokale verbinding niet controleren.
             try:
-                c = TPLinkDecoClient(self.url, self.password)
+                c = TPLinkDecoClient(self.url, self.password, verify_ssl=False)
             except TypeError:
-                c = TPLinkDecoClient(self.url, self.password, self.user)
+                try:
+                    c = TPLinkDecoClient(self.url, self.password, self.user, verify_ssl=False)
+                except TypeError:
+                    c = TPLinkDecoClient(self.url, self.password)
+                    if hasattr(c, "_verify_ssl"):
+                        c._verify_ssl = False
             c.authorize()
             try:
                 try:

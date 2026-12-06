@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.4.1 (2026-12-07)
+
+- Deco uitlezen: het zelf ondertekende certificaat van de Deco wordt voor deze lokale verbinding geaccepteerd (SSLError opgelost).
+
 ## 0.4.0 (2026-12-07)
 
 - Optionele alleen-lezen koppeling met de Deco's (DECO_URL, DECO_PASSWORD) en in Instellingen een knop Deco uitlezen. Eerste proef om te zien of de Deco's in AP-modus wifi of bedraad, band en signaal melden. Er wordt niets aan de wifi gewijzigd.
