@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.1 (2026-12-07)
+
+- Bevestigingsknop bij Blokkeren, Herstarten en Vergeten was onleesbaar (rode tekst op rood): wit gemaakt.
+
 ## 0.2.0 (2026-12-06)
 
 Ping beheert nu zelf namen, notities en iconen, zodat Peek niet meer nodig is.
