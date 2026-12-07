@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.6.1 (2026-12-07)
+
+- Ping gebruikt nu veel meer van de breedte van het scherm (tot 1760 px, was 1240 px), met een iets bredere zijkolom.
+
 ## 0.6.0 (2026-12-07)
 
 - Het IP-adres staat nu per apparaat in een eigen kolom in het overzicht (op de telefoon rechts naast de naam).
