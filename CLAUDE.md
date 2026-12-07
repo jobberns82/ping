@@ -7,12 +7,12 @@
 
 ## Wat het is
 
-Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (TP-Link Archer BE230 in routermodus, Deco's in AP-modus). Toont apparaten met live snelheid en verbruik per dag, beheert namen, notities en iconen zelf (import uit Peek mogelijk), en kan (als de router het ondersteunt) schakelaars, vaste IP's, blokkeren en DNS wisselen. Indigoblauw, upload oranje. Logo: radar met groene stip.
+Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (TP-Link Archer BE230 in routermodus; de Deco's in AP-modus komen niet in Ping voor). Toont apparaten met live snelheid en verbruik per dag, beheert namen, notities en iconen zelf (import uit Peek mogelijk), en kan (als de router het ondersteunt) vaste IP's, blokkeren, DNS wisselen en herstarten. Indigoblauw, upload oranje. Logo: radar met groene stip.
 
 ## Harde regels
 
-- Wifi hoort bij de Deco's: Ping doet niets met wifi-instellingen, niet van de Deco's en niet van de router (geen wifi-schakelaars). Ping leest alleen: status, verbinding per apparaat en internet ja/nee.
-- Elke schrijfactie naar de router (schakelaar, herstart, vast IP, blokkeren, DNS) vraagt eerst een bevestiging in de interface. Server-routes voor schrijven vragen login en JSON.
+- Geen Deco en geen router-informatie in Ping: Ping is een soort Peek die ook de bandbreedte ziet. Ping praat niet met de Deco's en doet niets met wifi-instellingen. Geen routerpaneel met status, CPU of geheugen.
+- Elke schrijfactie naar de router (herstart, vast IP, blokkeren, DNS) vraagt eerst een bevestiging in de interface. Server-routes voor schrijven vragen login en JSON.
 - Schrijf-functies worden alleen getoond als `/api/capabilities` ze meldt. Nooit een knop tonen die niet kan werken.
 - Alles wat uit het netwerk komt (apparaatnamen) is onbetrouwbaar: alleen met `textContent` tonen, nooit als HTML. CSP staat geen inline script of stijl toe. Geen `style=` attributen in HTML; wel `element.style` via JavaScript.
 - Eén worker en één sessie naar de router (de poller). Routeropdrachten lopen onder `TplinkSource.lock`.

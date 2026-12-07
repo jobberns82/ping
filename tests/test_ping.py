@@ -315,19 +315,13 @@ class ServerTests(unittest.TestCase):
         po.fast_until = 0
         self.assertFalse(po.is_fast())
 
-    def test_deco_labels(self):
-        from ping.deco import conn_label
-        self.assertEqual(conn_label("WIRED"), "Kabel")
-        self.assertEqual(conn_label("HOST_5G"), "Wifi 5 GHz")
-        self.assertEqual(conn_label("IOT_2G"), "IoT 2,4 GHz")
-        self.assertEqual(conn_label("GUEST_6G"), "Gast 6 GHz")
-        self.assertEqual(conn_label("raar"), "")
-
-    def test_devices_show_connection(self):
+    def test_geen_deco_meer(self):
         c = login(demo_app().test_client())
         st = c.get("/api/state").get_json()
-        self.assertTrue(any(d["conn"] for d in st["devices"]))
-        self.assertEqual(len(st["deco"]["nodes"]), 3)
+        self.assertNotIn("deco", st)
+        self.assertTrue(all("conn" not in d for d in st["devices"]))
+        self.assertIn(c.post("/api/probe-deco", json={}).status_code, (404, 405))
+        self.assertIn(c.post("/api/probe-wan", json={}).status_code, (404, 405))
 
     def test_import_from_peek(self):
         c = login(demo_app().test_client())

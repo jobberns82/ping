@@ -20,7 +20,7 @@ def _pick(mac, own, p, router_name, ip, oui):
     return name, note, icon, vendor
 
 
-def build_devices(router_devices, peek_names, store, now, usage=None, blocked=(), oui=None, conn=None):
+def build_devices(router_devices, peek_names, store, now, usage=None, blocked=(), oui=None):
     devices, online = [], set()
     for d in router_devices:
         mac = norm_mac(d.get("mac"))
@@ -41,7 +41,6 @@ def build_devices(router_devices, peek_names, store, now, usage=None, blocked=()
             "traffic": d.get("traffic"), "online_seconds": d.get("online_seconds"),
             "in_peek": bool(p), "last_seen": now, **_usage(usage, mac, now),
             "new": store.is_new(mac, now), "blocked": mac in blocked,
-            "conn": (conn or {}).get(mac, ""),
         })
     for mac, rec in store.offline_devices(online).items():
         p = peek_names.get(mac) or {}
@@ -53,7 +52,7 @@ def build_devices(router_devices, peek_names, store, now, usage=None, blocked=()
             "private_mac": is_private_mac(mac),
             "online": False, "down_bps": 0, "up_bps": 0, "traffic": None, "online_seconds": None,
             "in_peek": bool(p), "last_seen": rec.get("last"), **_usage(usage, mac, now),
-            "new": False, "blocked": mac in blocked, "conn": "",
+            "new": False, "blocked": mac in blocked,
         })
     # Eerst actief (druk), dan online, dan offline; daarna op naam
     devices.sort(key=lambda x: (not x["online"], -(x["down_bps"] + x["up_bps"]), x["name"].lower()))

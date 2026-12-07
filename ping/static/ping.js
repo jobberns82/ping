@@ -141,7 +141,6 @@
     naam.appendChild(b);
     var sub = [];
     if (d.vendor) sub.push(d.vendor); else if (d.private_mac) sub.push('Privé-adres');
-    if (d.conn) sub.push(d.conn);
     if (d.note) sub.push(d.note);
     if (!d.online) sub.push('offline, ' + ago(d.last_seen));
     naam.appendChild(el('span', null, sub.join(' · '))); r.appendChild(naam);
@@ -200,25 +199,6 @@
     $('snel').hidden = !shown;
   }
 
-  function routerPanel() {
-    var s = state, box = $('routerregels'); box.replaceChildren();
-    box.appendChild(regel('Internet toegang', s.router.internet === 'connected' ? 'Ja' : 'Nee', s.router.internet === 'connected' ? 'ok' : 'fout'));
-    if (s.router.uptime != null) box.appendChild(regel('Online sinds', duration(s.router.uptime)));
-    if (s.router.cpu != null) box.appendChild(regel('Processor', Math.round(s.router.cpu * 100) + '%'));
-    if (s.router.mem != null) box.appendChild(regel('Geheugen', Math.round(s.router.mem * 100) + '%'));
-    if (s.deco && s.deco.enabled && s.deco.nodes && s.deco.nodes.length) {
-      var kop = el('div', 'kopje sub', 'Deco\'s'); box.appendChild(kop);
-      s.deco.nodes.forEach(function (n) {
-        var weg = n.status && n.status !== 'connected';
-        box.appendChild(regel(n.name, weg ? 'Niet verbonden' : (n.internet ? 'Internet' : 'Geen internet'), weg || !n.internet ? 'fout' : 'ok'));
-      });
-    } else if (s.deco && s.deco.enabled && s.deco.error) box.appendChild(regel('Deco\'s', 'Niet bereikbaar', 'fout'));
-    var hb = el('button', 'knop', s.hold_until ? 'Verbinden' : 'Loskoppelen'); hb.type = 'button';
-    hb.title = s.hold_until ? 'Ping logt opnieuw in bij de router. Als jij in de routerpagina zit, word je uitgelogd.' : 'Ping logt uit bij de router en meet 30 minuten niet, zodat jij in de routerpagina kunt werken';
-    hb.addEventListener('click', function () { hb.disabled = true; post('api/connection', { connected: !!s.hold_until }).then(tick).catch(fail); });
-    box.appendChild(hb);
-  }
-
   // ---- hoofd tekenen ----
   function render() {
     var s = state; if (!s) return;
@@ -256,7 +236,7 @@
     list.forEach(function (x) { frag.appendChild(row(x, max)); });
     $('lijst').replaceChildren(frag);
     $('leeg').hidden = list.length > 0;
-    routerPanel(); sidebar();
+    sidebar();
   }
 
   function loadCaps() {
@@ -323,7 +303,6 @@
     var box = $('dev-regels'); box.replaceChildren();
     box.appendChild(regel('IP-adres', d.ip || '-'));
     box.appendChild(regel('MAC-adres', d.mac.replace(/(..)(?=.)/g, '$1:') + (d.private_mac ? ' (privé)' : '')));
-    if (d.conn) box.appendChild(regel('Verbinding', d.conn));
     box.appendChild(regel('Fabrikant', d.vendor || (d.private_mac ? 'Privé-adres' : 'Onbekend')));
     if (d.router_name && d.router_name !== d.name) box.appendChild(regel('Naam bij router', d.router_name));
     if (d.note) box.appendChild(regel('Notitie', d.note));
@@ -462,27 +441,6 @@
   // ---- instellingen ----
 
   function datum(t) { if (!t) return 'nooit'; var x = new Date(t * 1000); return x.getDate() + '/' + (x.getMonth() + 1) + '/' + x.getFullYear(); }
-  function fillProbe() {
-    $('uitlees').hidden = true;
-    if (!state || state.demo) return;
-    var acts = $('naamacties');
-    var pb = el('button', null, 'Router-DNS uitlezen'); pb.type = 'button';
-    pb.addEventListener('click', function () {
-      pb.disabled = true; $('naamhint').textContent = 'Bezig met uitlezen...';
-      post('api/probe-wan').then(function (r) { $('uitlees').textContent = JSON.stringify(r.result, null, 1); $('uitlees').hidden = false; $('naamhint').textContent = 'Alleen gelezen, er is niets gewijzigd.'; })
-        .catch(function (e) { $('naamhint').textContent = e.message; }).finally(function () { pb.disabled = false; });
-    });
-    acts.appendChild(pb);
-    if (state.deco && state.deco.enabled) {
-      var db = el('button', null, 'Deco uitlezen'); db.type = 'button';
-      db.addEventListener('click', function () {
-        db.disabled = true; $('naamhint').textContent = 'Bezig met uitlezen...';
-        post('api/probe-deco').then(function (r) { $('uitlees').textContent = JSON.stringify(r.result, null, 1); $('uitlees').hidden = false; $('naamhint').textContent = 'Alleen gelezen, er is niets gewijzigd.'; })
-          .catch(function (e) { $('naamhint').textContent = e.message; }).finally(function () { db.disabled = false; });
-      });
-      acts.appendChild(db);
-    }
-  }
   function fillNames() {
     var s = state; if (!s) return;
     var box = $('naamregels'), acts = $('naamacties'); box.replaceChildren(); acts.replaceChildren(); $('naamhint').textContent = '';
@@ -504,23 +462,19 @@
   }
   function ja(v) { return v ? 'Ja' : 'Nee'; }
   $('instknop').addEventListener('click', function () {
-    var s = state, c = caps; $('instregels').replaceChildren(); $('capregels').replaceChildren();
+    var s = state; $('instregels').replaceChildren();
     if (s) {
       var b = $('instregels');
-      b.appendChild(regel('Router', s.router.ok ? 'Verbonden' : (s.router.error || 'Niet bereikbaar'), s.router.ok ? 'ok' : 'fout'));
+      b.appendChild(regel('Router', s.hold_until ? 'Losgekoppeld' : s.router.ok ? 'Verbonden' : (s.router.error || 'Niet bereikbaar'), s.hold_until ? 'mid' : s.router.ok ? 'ok' : 'fout'));
+      var hb = el('button', 'knop', s.hold_until ? 'Verbinden' : 'Loskoppelen'); hb.type = 'button';
+      hb.title = s.hold_until ? 'Ping logt opnieuw in bij de router. Als jij in de routerpagina zit, word je uitgelogd.' : 'Ping logt uit bij de router en meet 30 minuten niet, zodat jij in de routerpagina kunt werken';
+      hb.addEventListener('click', function () { hb.disabled = true; post('api/connection', { connected: !!s.hold_until }).then(function () { $('inst').close(); return tick(); }).catch(fail); });
       if (s.peek.enabled) b.appendChild(regel('Peek', !s.peek.enabled ? 'Niet gekoppeld' : s.peek.ok ? 'Verbonden' : (s.peek.error || 'Niet bereikbaar'), s.peek.enabled && s.peek.ok ? 'ok' : (s.peek.enabled ? 'fout' : '')));
       b.appendChild(regel('Apparaten', s.totals.online + ' online, ' + s.totals.known + ' bekend'));
       b.appendChild(regel('Versie', s.version + (s.demo ? ' (demo)' : '')));
+      b.appendChild(hb);
     }
-    if (c) {
-      var k = $('capregels');
-      k.appendChild(regel('Router herstarten', ja(c.reboot), c.reboot ? 'ok' : 'mid'));
-      k.appendChild(regel('Vaste IP\'s', ja(c.reserve), c.reserve ? 'ok' : 'mid'));
-      k.appendChild(regel('Apparaten blokkeren', ja(c.block), c.block ? 'ok' : 'mid'));
-      k.appendChild(regel('DNS wisselen', ja(c.dns), c.dns ? 'ok' : 'mid'));
-      $('methoden').textContent = c.methods.length ? c.methods.join(', ') : 'Nog niet ingelogd op de router.';
-    }
-    fillNames(); fillProbe();
+    fillNames();
     $('inst').showModal();
   });
   $('instsluit').addEventListener('click', function () { $('inst').close(); });

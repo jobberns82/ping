@@ -5,7 +5,6 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from . import __version__
 from .auth import COOKIE, SESSION_SECONDS, Auth
 from .config import Config
-from .deco import DecoProbe, DecoSource, DemoDeco
 from .oui import Oui
 from .peek import PeekClient
 from .poller import Poller
@@ -32,7 +31,6 @@ def create_app(config=None, start_poller=True):
     app = Flask(__name__, static_folder=None)
     store = Store(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir)
     auth = Auth(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir, cfg.user, cfg.password)
-    deco = DecoProbe(cfg.deco_url, cfg.deco_user, cfg.deco_password)
     peek = PeekClient(cfg.peek_url, cfg.peek_user, cfg.peek_password)
     if cfg.demo:
         source = DemoSource()
@@ -40,15 +38,13 @@ def create_app(config=None, start_poller=True):
         peek.ok, peek.url = True, ""
     else:
         source = TplinkSource(cfg.router_url, cfg.router_user, cfg.router_password, cfg.speed_unit)
-    decosrc = DemoDeco() if cfg.demo else DecoSource(deco)
     oui = Oui(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir)
-    poller = Poller(source, store, peek, cfg.poll_seconds, cfg.peek_refresh, oui=oui, deco=decosrc)
+    poller = Poller(source, store, peek, cfg.poll_seconds, cfg.peek_refresh, oui=oui)
     if cfg.demo:
         _seed_demo(poller, store)
     app.config.update(PING_SOURCE=source, PING_OUI=oui, PING_CFG=cfg, PING_AUTH=auth, PING_POLLER=poller, PING_PEEK=peek, PING_STORE=store)
     if start_poller:
         poller.start()
-        decosrc.start()
         if not cfg.demo:
             oui.start()
 
@@ -124,7 +120,6 @@ def create_app(config=None, start_poller=True):
         return jsonify(
             version=__version__, demo=cfg.demo, updated=v["updated"], interval=cfg.poll_seconds, hold_until=poller.hold_until if poller.hold_until > time.time() else 0,
             router={"ok": not v["error"] and bool(v["updated"]), "error": v["error"], **info},
-            deco=decosrc.view() | {"conn": {}},
             peek={"enabled": bool(peek.enabled or cfg.demo), "ok": peek.ok, "error": peek.error, "url": cfg.peek_url},
             totals={"down_bps": sum(d["down_bps"] for d in online), "up_bps": sum(d["up_bps"] for d in online),
                     "online": len(online), "known": len(devs), "new": sum(1 for d in devs if d["new"]),
@@ -205,41 +200,6 @@ def create_app(config=None, start_poller=True):
         if not m or m not in store.data["devices"]:
             return jsonify(error="Onbekend apparaat"), 404
         return jsonify(poller.watch(m))
-
-    @app.post("/api/probe-wan")
-    def probe_wan():
-        """Alleen lezen: laat zien wat de router over zijn internetinstellingen antwoordt."""
-        bad = need_login()
-        if bad:
-            return bad
-        if not hasattr(source, "probe_wan"):
-            return jsonify(error="Alleen op de echte router"), 501
-        try:
-            data = source.probe_wan()
-        except Unsupported as e:
-            return jsonify(error=str(e)), 501
-        except Exception as e:
-            return jsonify(error=f"{type(e).__name__}: {e}"[:200]), 502
-        # wachtwoorden en sessiegegevens nooit tonen
-        def schoon(x):
-            if isinstance(x, dict):
-                return {k: ("***" if any(w in str(k).lower() for w in ("pass", "pwd", "secret", "token", "stok", "key")) else schoon(v)) for k, v in x.items()}
-            if isinstance(x, list):
-                return [schoon(v) for v in x]
-            return x
-        return jsonify(ok=True, result=schoon(data))
-
-    @app.post("/api/probe-deco")
-    def probe_deco():
-        bad = need_login()
-        if bad:
-            return bad
-        if not deco.enabled:
-            return jsonify(error="DECO_URL en DECO_PASSWORD zijn niet ingesteld"), 501
-        try:
-            return jsonify(ok=True, result=deco.probe())
-        except Exception as e:
-            return jsonify(error=f"{type(e).__name__}: {e}"[:200]), 502
 
     @app.post("/api/connection")
     def connection():

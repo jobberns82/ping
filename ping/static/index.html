@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ping.css?v=0.8.1">
+<link rel="stylesheet" href="ping.css?v=0.9.0">
 <script src="theme.js"></script>
 </head>
 <body class="inlog">
@@ -106,10 +106,6 @@
           <div class="kopje">Snelle functies</div>
           <div id="snelregels"></div>
         </section>
-        <section class="paneel kaart">
-          <div class="kopje">Router</div>
-          <div class="regels" id="routerregels"></div>
-        </section>
       </aside>
     </div>
   </main>
@@ -118,14 +114,10 @@
 <dialog id="inst">
   <div class="dkop"><h2>Instellingen</h2><button class="icoknop" id="instsluit" type="button" aria-label="Sluiten"><svg width="18" height="18"><use href="#i-close"/></svg></button></div>
   <div class="regels" id="instregels"></div>
-  <div class="kopje sub">Wat jouw router kan</div>
-  <div class="regels" id="capregels"></div>
   <div class="kopje sub">Namen en fabrikanten</div>
   <div class="regels" id="naamregels"></div>
   <p class="hint" id="naamhint"></p>
   <div class="dvoet" id="naamacties"></div>
-  <pre class="uitlees" id="uitlees" hidden></pre>
-  <details class="meth"><summary>Beschikbare routeropdrachten</summary><p id="methoden"></p></details>
   <div class="dvoet"><a class="knoplink" href="api/export.csv" download>CSV exporteren</a><button type="button" id="uitlog">Uitloggen</button></div>
 </dialog>
 
@@ -159,6 +151,6 @@
   <div class="dvoet acties"><button type="button" id="vraag-nee">Annuleren</button><button type="button" class="primary" id="vraag-ja">Doorgaan</button></div>
 </dialog>
 
-<script src="ping.js?v=0.8.1"></script>
+<script src="ping.js?v=0.9.0"></script>
 </body>
 </html>

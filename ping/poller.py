@@ -22,8 +22,8 @@ def _netwerkfout(e):
 
 
 class Poller:
-    def __init__(self, source, store, peek, interval=3.0, peek_refresh=60.0, history=120, oui=None, deco=None):
-        self.source, self.store, self.peek, self.oui, self.deco = source, store, peek, oui, deco
+    def __init__(self, source, store, peek, interval=3.0, peek_refresh=60.0, history=120, oui=None):
+        self.source, self.store, self.peek, self.oui = source, store, peek, oui
         self.interval, self.peek_refresh = interval, peek_refresh
         self.lock = threading.Lock()
         self.snapshot = None
@@ -110,7 +110,7 @@ class Poller:
             self.usage.add([(norm_mac(d["mac"]), d.get("traffic")) for d in data["devices"]], now)
         blocked = self.source.blocked_macs() if hasattr(self.source, "blocked_macs") else set()
         self.raw = data
-        devices = build_devices(data["devices"], self.peek.names, self.store, now, self.usage, blocked, self.oui, self._conn())
+        devices = build_devices(data["devices"], self.peek.names, self.store, now, self.usage, blocked, self.oui)
         down = sum(d["down_bps"] for d in devices)
         up = sum(d["up_bps"] for d in devices)
         with self.lock:
@@ -130,13 +130,10 @@ class Poller:
             return
         now = time.time()
         blocked = self.source.blocked_macs() if hasattr(self.source, "blocked_macs") else set()
-        devices = build_devices(self.raw["devices"], self.peek.names, self.store, now, self.usage, blocked, self.oui, self._conn())
+        devices = build_devices(self.raw["devices"], self.peek.names, self.store, now, self.usage, blocked, self.oui)
         with self.lock:
             if self.snapshot is not None:
                 self.snapshot = {"devices": devices, "info": self.snapshot["info"]}
-
-    def _conn(self):
-        return self.deco.view()["conn"] if self.deco is not None else None
 
     def view(self):
         with self.lock:

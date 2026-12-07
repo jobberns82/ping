@@ -202,7 +202,7 @@ dialog::backdrop { background: rgba(8, 10, 20, 0.55); }
 #bewerk .acties { margin-top: 12px; }
 .acties button.gevaar:not(.primary) { color: var(--bad); }
 dialog { width: min(520px, calc(100vw - 32px)); }
-.dvoet > a, .dvoet > button { white-space: nowrap; }
+.dvoet > a, .dvoet > button { white-space: normal; line-height: 1.2; height: auto; min-height: 40px; padding: 8px 12px; }
 .uitlees { font-size: 0.72rem; white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto; background: var(--soft); border-radius: 10px; padding: 10px; margin: 10px 0 0; user-select: all; }
 
 /* ---- live ---- */
@@ -218,3 +218,5 @@ dialog { width: min(520px, calc(100vw - 32px)); }
 .liverij .d { color: var(--accent); font-weight: 600; }
 .liverij .u { color: var(--up); font-weight: 600; }
 .liverij .muted { margin-left: auto; font-size: 0.72rem; }
+.hint:empty { display: none; }
+#instregels .knop { margin-bottom: 16px; }

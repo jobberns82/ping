@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.9.0 (2026-12-07)
+
+- De Deco is helemaal weg uit Ping (geen koppeling, geen uitleesknop, geen verbindingstype per apparaat, geen DECO-variabelen).
+- Het routerpaneel met internettoegang, processor en geheugen is weg, net als de lijst met routerfuncties, de routeropdrachten en de uitleesknop voor de router-DNS.
+- De knop Loskoppelen/Verbinden staat nu in Instellingen, bij de regel Router.
+
 ## 0.8.1 (2026-12-07)
 
 - Het verbruik per apparaat is uit het overzicht en het detailvenster gehaald (kolom, Dag/Week/Maand en de grafiek van 14 dagen). Het totaal bovenaan blijft. De gegevens worden op de achtergrond nog bewaard.
