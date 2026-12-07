@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.9.2 (2026-12-07)
+
+- Router herstarten is eruit, en daarmee de hele rechterkolom. De lijst gebruikt nu de volle breedte.
+- Ping is smaller (1180 px in plaats van 1760 px) en de snelheidskolom rechts in de rij is maximaal 300 px breed.
+
 ## 0.9.1 (2026-12-07)
 
 - De DNS-schakelaar (Eigen/Provider) is uit Ping gehaald, met alles wat erbij hoorde. Ping schrijft de DNS-instelling van de router niet meer.

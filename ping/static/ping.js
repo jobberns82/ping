@@ -168,22 +168,6 @@
   }
   function fail(e) { var m = $('melding'); m.hidden = false; m.replaceChildren(el('span', null, e.message || 'Mislukt')); }
 
-  function sidebar() {
-    var box = $('snelregels'), s = state, c = caps; box.replaceChildren();
-    if (!c) { $('snel').hidden = true; return; }
-    var shown = 0;
-    if (c.reboot) {
-      shown++;
-      var rb = el('button', 'knop gevaar', 'Router herstarten'); rb.type = 'button';
-      rb.addEventListener('click', function () {
-        vraag('Router herstarten?', 'Het hele netwerk is een paar minuten weg.', 'Herstarten', true)
-          .then(function (ja) { return ja ? post('api/reboot', { confirm: true }) : null; }).catch(fail);
-      });
-      box.appendChild(rb);
-    }
-    $('snel').hidden = !shown;
-  }
-
   // ---- hoofd tekenen ----
   function render() {
     var s = state; if (!s) return;
@@ -221,7 +205,6 @@
     list.forEach(function (x) { frag.appendChild(row(x, max)); });
     $('lijst').replaceChildren(frag);
     $('leeg').hidden = list.length > 0;
-    sidebar();
   }
 
   function loadCaps() {

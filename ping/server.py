@@ -144,15 +144,6 @@ def create_app(config=None, start_poller=True):
     def capabilities():
         return need_login() or jsonify(**source.caps())
 
-    @app.post("/api/reboot")
-    def reboot():
-        bad = need_login()
-        if bad:
-            return bad
-        if (request.get_json(silent=True) or {}).get("confirm") is not True:
-            return jsonify(error="Bevestiging ontbreekt"), 400
-        return run(source.reboot)
-
     @app.post("/api/reserve")
     def reserve():
         bad = need_login()

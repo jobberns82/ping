@@ -89,20 +89,11 @@ class TplinkSource:
             if self.client is not None:
                 methods = sorted(m for m in dir(self.client) if not m.startswith("_") and callable(getattr(self.client, m, None)))
         return {
-            "reboot": "reboot" in methods,
             "reserve": "add_ipv4_reservation" in methods, "block": "block_device" in methods and "unblock_device" in methods,
             "methods": methods,
         }
 
     # ---- schrijven ----
-    def reboot(self):
-        with self.lock:
-            c = self._client()
-            if not hasattr(c, "reboot"):
-                raise Unsupported("De bibliotheek kan deze router niet herstarten")
-            c.reboot()
-            self.close()
-
     def reserve(self, mac, ip):
         with self.lock:
             c = self._client()
@@ -205,11 +196,8 @@ class DemoSource:
         return {"devices": out, "info": {"internet": "connected", "uptime": 117_597, "cpu": 0.03, "mem": 0.42, "toggles": dict(self.toggles)}}
 
     def caps(self):
-        return {"reboot": True, "reserve": True, "block": True,
-                "methods": ["authorize", "get_status", "reboot", "add_ipv4_reservation", "block_device"]}
-
-    def reboot(self):
-        pass
+        return {"reserve": True, "block": True,
+                "methods": ["authorize", "get_status", "add_ipv4_reservation", "block_device"]}
 
     def reserve(self, mac, ip):
         self.reservations[mac] = ip

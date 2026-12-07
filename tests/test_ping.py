@@ -198,7 +198,7 @@ class ServerTests(unittest.TestCase):
     def test_login_required(self):
         c = demo_app().test_client()
         self.assertEqual(c.get("/api/state").status_code, 401)
-        self.assertEqual(c.post("/api/reboot", json={"confirm": True}).status_code, 401)
+        self.assertEqual(c.post("/api/block", json={"mac": "c8fe0ffd98eb", "blocked": True}).status_code, 401)
         self.assertEqual(c.get("/healthz").status_code, 200)
 
     def test_wrong_password(self):
@@ -207,8 +207,8 @@ class ServerTests(unittest.TestCase):
 
     def test_json_required_and_cross_site_blocked(self):
         c = login(demo_app().test_client())
-        self.assertEqual(c.post("/api/reboot", data="x").status_code, 415)
-        r = c.post("/api/reboot", json={"confirm": True}, headers={"Sec-Fetch-Site": "cross-site"})
+        self.assertEqual(c.post("/api/block", data="x").status_code, 415)
+        r = c.post("/api/block", json={"mac": "c8fe0ffd98eb", "blocked": True}, headers={"Sec-Fetch-Site": "cross-site"})
         self.assertEqual(r.status_code, 403)
 
     def test_state_and_csp(self):
@@ -221,15 +221,14 @@ class ServerTests(unittest.TestCase):
         self.assertIn("ZimaOS server", [d["name"] for d in j["devices"]])
         self.assertEqual(j["totals"]["new"], 1)
 
-    def test_block_reboot_reserve(self):
+    def test_block_reserve(self):
         c = login(demo_app().test_client())
         self.assertIn(c.post("/api/toggle", json={"name": "guest", "enable": True}).status_code, (404, 405))   # wifi-schakelaars bestaan niet meer
         self.assertEqual(c.post("/api/block", json={"mac": "c8:fe:0f:fd:98:eb", "blocked": True}).status_code, 200)
         self.assertEqual(c.post("/api/block", json={"mac": "kapot", "blocked": True}).status_code, 400)
         self.assertIn(c.post("/api/dns", json={"mode": "provider"}).status_code, (404, 405))
         self.assertNotIn("dns_mode", c.get("/api/capabilities").get_json())
-        self.assertEqual(c.post("/api/reboot", json={}).status_code, 400)
-        self.assertEqual(c.post("/api/reboot", json={"confirm": True}).status_code, 200)
+        self.assertIn(c.post("/api/reboot", json={"confirm": True}).status_code, (404, 405))
         self.assertEqual(c.post("/api/reserve", json={"mac": "c8fe0ffd98eb", "ip": "999"}).status_code, 400)
         self.assertEqual(c.post("/api/reserve", json={"mac": "c8fe0ffd98eb", "ip": "192.168.2.3"}).status_code, 200)
 
