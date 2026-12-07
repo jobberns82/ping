@@ -2,7 +2,8 @@
 // Alles wat uit het netwerk komt (namen) wordt alleen met textContent getoond, nooit als HTML.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = null, caps = null, capsAt = 0, filter = 'alles', zoek = '', periode = 'today', timer = null, open = null;
+  var state = null, caps = null, capsAt = 0, filter = 'alles', zoek = '', periode = 'today', timer = null, open = null, sortKey = 'druk', sortDir = 1;
+  try { var sv = JSON.parse(localStorage.getItem('ping.sort') || 'null'); if (sv && /^(druk|naam|ip)$/.test(sv.k) && (sv.d === 1 || sv.d === -1)) { sortKey = sv.k; sortDir = sv.d; } } catch (e) { /* geen opslag beschikbaar */ }
   var PER = {
     today: ['Verbruik vandaag', 'vandaag'], week: ['Verbruik 7 dagen', '7 dagen'], month: ['Verbruik 30 dagen', '30 dagen']
   };
@@ -88,6 +89,38 @@
     });
   }
 
+  // ---- sorteren ----
+  function ipKey(ip) {
+    var p = String(ip || '').split('.');
+    if (p.length !== 4) return null;
+    var n = 0;
+    for (var i = 0; i < 4; i++) { var v = parseInt(p[i], 10); if (isNaN(v)) return null; n = n * 256 + v; }
+    return n;
+  }
+  function byName(a, b) { return a.name.localeCompare(b.name, 'nl', { numeric: true, sensitivity: 'base' }); }
+  function sortList(list) {
+    if (sortKey === 'naam') return list.sort(function (a, b) { return sortDir * byName(a, b); });
+    if (sortKey === 'ip') {
+      return list.sort(function (a, b) {
+        var x = ipKey(a.ip), y = ipKey(b.ip);
+        if (x === null && y === null) return byName(a, b);
+        if (x === null) return 1;      // zonder adres altijd onderaan
+        if (y === null) return -1;
+        return x === y ? byName(a, b) : sortDir * (x - y);
+      });
+    }
+    return list;
+  }
+  function paintSort() {
+    Array.prototype.forEach.call($('sorteer').children, function (b) {
+      var k = b.getAttribute('data-s'), aan = k === sortKey;
+      b.classList.toggle('aan', aan);
+      b.setAttribute('aria-pressed', aan ? 'true' : 'false');
+      b.textContent = { druk: 'Druk', naam: 'Naam', ip: 'IP' }[k] + (aan && k !== 'druk' ? (sortDir === 1 ? ' ↑' : ' ↓') : '');
+      b.title = k === 'druk' ? 'Meest actief bovenaan' : 'Tik nogmaals om de volgorde om te draaien';
+    });
+  }
+
   // ---- lijst ----
   function matches(d) {
     if (filter === 'actief' && !(d.online && d.down_bps + d.up_bps > 0)) return false;
@@ -109,10 +142,10 @@
     var sub = [];
     if (d.vendor) sub.push(d.vendor); else if (d.private_mac) sub.push('Privé-adres');
     if (d.conn) sub.push(d.conn);
-    if (d.ip) sub.push(d.ip);
     if (d.note) sub.push(d.note);
     if (!d.online) sub.push('offline, ' + ago(d.last_seen));
     naam.appendChild(el('span', null, sub.join(' · '))); r.appendChild(naam);
+    r.appendChild(el('div', 'ip', d.ip || '-'));
     var snel = el('div', 'snel'), bar = el('div', 'bar'), fill = el('i');
     fill.style.width = (d.online ? Math.min(100, (d.down_bps + d.up_bps) / maxBps * 100) : 0) + '%';
     bar.appendChild(fill); snel.appendChild(bar);
@@ -231,7 +264,7 @@
     spark(s.history.map(function (h) { return h.down; }), $('sp-down-l'), $('sp-down-f'));
     spark(s.history.map(function (h) { return h.up; }), $('sp-up-l'), $('sp-up-f'));
 
-    var list = s.devices.filter(matches), max = 1;
+    var list = sortList(s.devices.filter(matches)), max = 1;
     s.devices.forEach(function (x) { max = Math.max(max, x.down_bps + x.up_bps); });
     var frag = document.createDocumentFragment();
     list.forEach(function (x) { frag.appendChild(row(x, max)); });
@@ -365,6 +398,14 @@
     var b = e.target.closest('button'); if (!b) return;
     setFilter(b.getAttribute('data-f')); render();
   });
+  $('sorteer').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var k = b.getAttribute('data-s');
+    if (k === sortKey && k !== 'druk') sortDir = -sortDir; else { sortKey = k; sortDir = 1; }
+    try { localStorage.setItem('ping.sort', JSON.stringify({ k: sortKey, d: sortDir })); } catch (err) { /* niet erg */ }
+    paintSort(); render();
+  });
+  paintSort();
   $('periode').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     periode = b.getAttribute('data-p');

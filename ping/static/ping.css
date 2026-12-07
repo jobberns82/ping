@@ -63,14 +63,14 @@ button.primary:hover { background: var(--accent-strong); }
 
 /* paneel en lijst */
 .paneel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
-.balk { display: flex; gap: 10px; padding: 14px; border-bottom: 1px solid var(--line); align-items: center; }
-.zoek { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); min-width: 0; }
+.balk { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px; border-bottom: 1px solid var(--line); align-items: center; }
+.zoek { flex: 1 1 200px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--muted); min-width: 0; }
 .zoek input { flex: 1; min-width: 0; border: 0; background: transparent; height: 100%; outline: 0; color: var(--text); }
 .zoek:focus-within { border-color: var(--accent); }
 .seg { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
 .seg button.aan { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
-.rij { display: grid; grid-template-columns: 44px minmax(0, 1.5fr) minmax(0, 1.3fr) 0.7fr; gap: 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.rij { display: grid; grid-template-columns: 44px minmax(0, 1.5fr) 112px minmax(0, 1.3fr) 0.7fr; gap: 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .rij:last-child { border-bottom: 0; }
 .rij.offline { opacity: 0.5; }
 .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
@@ -78,6 +78,7 @@ button.primary:hover { background: var(--accent-strong); }
 .naam { min-width: 0; }
 .naam b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .naam span, .tot span { font-size: 0.8rem; color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip { font-size: 0.86rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bar { height: 6px; border-radius: 99px; background: var(--surface); overflow: hidden; margin-bottom: 6px; }
 .bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent2), var(--accent)); min-width: 2px; }
 .getal { display: flex; gap: 12px; font-size: 0.85rem; font-variant-numeric: tabular-nums; align-items: baseline; }
@@ -112,7 +113,8 @@ dialog::backdrop { background: rgba(8, 10, 20, 0.55); }
   .groot small { display: block; margin: 2px 0 0; }
   .tegel:has(.spark) { padding-bottom: 50px; }
   .live { display: none; }
-  .rij { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "i n" "i s"; row-gap: 8px; }
+  .rij { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "i n p" "i s s"; row-gap: 8px; column-gap: 12px; }
+  .rij .ip { grid-area: p; align-self: start; padding-top: 1px; }
   .rij .ico { grid-area: i; align-self: center; } .rij .naam { grid-area: n; } .rij .snel { grid-area: s; }
   .rij .tot { display: none; }
 }

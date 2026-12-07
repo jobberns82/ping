@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ping.css?v=0.5.1">
+<link rel="stylesheet" href="ping.css?v=0.6.0">
 <script src="theme.js"></script>
 </head>
 <body class="inlog">
@@ -84,12 +84,17 @@
     <div class="midden">
       <section class="paneel">
         <div class="balk">
-          <label class="zoek"><svg width="17" height="17"><use href="#i-search"/></svg><input id="zoek" type="search" placeholder="Zoek op naam, IP of merk" autocomplete="off"></label>
+          <label class="zoek"><svg width="17" height="17"><use href="#i-search"/></svg><input id="zoek" type="search" placeholder="Zoeken" autocomplete="off"></label>
           <div class="seg" id="seg" role="tablist">
             <button type="button" class="aan" data-f="alles">Alles</button>
             <button type="button" data-f="actief">Actief</button>
             <button type="button" data-f="nieuw" id="seg-nieuw" hidden>Nieuw</button>
             <button type="button" data-f="offline">Offline</button>
+          </div>
+          <div class="seg sorteer" id="sorteer" role="group" aria-label="Sorteren">
+            <button type="button" class="aan" data-s="druk">Druk</button>
+            <button type="button" data-s="naam">Naam</button>
+            <button type="button" data-s="ip">IP</button>
           </div>
           <div class="seg periode" id="periode" role="tablist">
             <button type="button" class="aan" data-p="today">Dag</button>
@@ -157,6 +162,6 @@
   <div class="dvoet acties"><button type="button" id="vraag-nee">Annuleren</button><button type="button" class="primary" id="vraag-ja">Doorgaan</button></div>
 </dialog>
 
-<script src="ping.js?v=0.5.1"></script>
+<script src="ping.js?v=0.6.0"></script>
 </body>
 </html>

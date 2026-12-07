@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.6.0 (2026-12-07)
+
+- Het IP-adres staat nu per apparaat in een eigen kolom in het overzicht (op de telefoon rechts naast de naam).
+- Sorteren op Naam of IP, oplopend en aflopend: tik nogmaals op dezelfde knop om om te draaien. IP-adressen worden echt op nummer gesorteerd (.3 voor .28). Druk is de oude volgorde. De keuze wordt onthouden.
+
 ## 0.5.1 (2026-12-07)
 
 - Router-paneel toont bij de Deco's geen dBm meer: bij Deco's die met kabel verbonden zijn zegt die waarde niets. Alleen Hoofd, Verbonden of Niet verbonden.
