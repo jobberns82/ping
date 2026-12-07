@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.9.1 (2026-12-07)
+
+- De DNS-schakelaar (Eigen/Provider) is uit Ping gehaald, met alles wat erbij hoorde. Ping schrijft de DNS-instelling van de router niet meer.
+
 ## 0.9.0 (2026-12-07)
 
 - De Deco is helemaal weg uit Ping (geen koppeling, geen uitleesknop, geen verbindingstype per apparaat, geen DECO-variabelen).

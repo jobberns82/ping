@@ -7,12 +7,12 @@
 
 ## Wat het is
 
-Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (TP-Link Archer BE230 in routermodus; de Deco's in AP-modus komen niet in Ping voor). Toont apparaten met live snelheid en verbruik per dag, beheert namen, notities en iconen zelf (import uit Peek mogelijk), en kan (als de router het ondersteunt) vaste IP's, blokkeren, DNS wisselen en herstarten. Indigoblauw, upload oranje. Logo: radar met groene stip.
+Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (TP-Link Archer BE230 in routermodus; de Deco's in AP-modus komen niet in Ping voor). Toont apparaten met live snelheid en verbruik per dag, beheert namen, notities en iconen zelf (import uit Peek mogelijk), en kan (als de router het ondersteunt) vaste IP's, blokkeren en herstarten (geen DNS-schakelaar, geen routerinformatie). Indigoblauw, upload oranje. Logo: radar met groene stip.
 
 ## Harde regels
 
 - Geen Deco en geen router-informatie in Ping: Ping is een soort Peek die ook de bandbreedte ziet. Ping praat niet met de Deco's en doet niets met wifi-instellingen. Geen routerpaneel met status, CPU of geheugen.
-- Elke schrijfactie naar de router (herstart, vast IP, blokkeren, DNS) vraagt eerst een bevestiging in de interface. Server-routes voor schrijven vragen login en JSON.
+- Elke schrijfactie naar de router (herstart, vast IP, blokkeren) vraagt eerst een bevestiging in de interface. Server-routes voor schrijven vragen login en JSON.
 - Schrijf-functies worden alleen getoond als `/api/capabilities` ze meldt. Nooit een knop tonen die niet kan werken.
 - Alles wat uit het netwerk komt (apparaatnamen) is onbetrouwbaar: alleen met `textContent` tonen, nooit als HTML. CSP staat geen inline script of stijl toe. Geen `style=` attributen in HTML; wel `element.style` via JavaScript.
 - Eén worker en één sessie naar de router (de poller). Routeropdrachten lopen onder `TplinkSource.lock`.
@@ -20,7 +20,6 @@ Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (T
 - Ping beheert namen, notities en iconen zelf (`own` in `ping.json`). Volgorde: eigen keuze, Peek, router. Peek wordt alleen gelezen (bron en eenmalige import), nooit beschreven.
 - Snelheden van de router zijn waarschijnlijk bytes per seconde (`PING_SPEED_UNIT`). Controleren tegen de routerinterface.
 
-- DNS-schakelaar: `admin/network?form=wan_ipv4_dynamic` (`dns_mode` static/dynamic, `manual_pridns` blijft bewaard). Alleen bij WAN via DHCP.
 
 ## Structuur
 

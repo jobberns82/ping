@@ -90,18 +90,9 @@ class TplinkSource:
                 methods = sorted(m for m in dir(self.client) if not m.startswith("_") and callable(getattr(self.client, m, None)))
         return {
             "reboot": "reboot" in methods,
-            "reserve": "add_ipv4_reservation" in methods, "block": "block_device" in methods and "unblock_device" in methods, "dns": "request" in methods and self._dns_readable(),
+            "reserve": "add_ipv4_reservation" in methods, "block": "block_device" in methods and "unblock_device" in methods,
             "methods": methods,
         }
-
-    def _dns_readable(self):
-        if getattr(self, "_dns_ok", False):
-            return True
-        try:
-            self.get_dns()
-            return True
-        except Exception:
-            return False
 
     # ---- schrijven ----
     def reboot(self):
@@ -142,58 +133,6 @@ class TplinkSource:
                 raise Unsupported("Blokkeren wordt door deze bibliotheekversie niet ondersteund")
             fn(mac.upper().replace(":", "-"))
             self._blocked = None
-
-    DNS_FORM = "admin/network?form=wan_ipv4_dynamic"
-    DNS_KEEP = ("conntype", "hostname", "mtu", "unicast", "mac_clone_type")
-
-    def _read_wan(self, c):
-        r = c.request(self.DNS_FORM, "operation=read")
-        if not isinstance(r, dict) or "dns_mode" not in r:
-            raise Unsupported("Deze router geeft zijn DNS-instelling niet door zoals verwacht")
-        if r.get("conntype") not in (None, "dhcp"):
-            raise Unsupported("De DNS-schakelaar werkt alleen als de router het internet via DHCP krijgt")
-        return r
-
-    def get_dns(self):
-        """provider = DNS automatisch van de provider, eigen = vaste DNS (AdGuard) ingevuld in de router."""
-        with self.lock:
-            r = self._read_wan(self._client())
-        self._dns_ok = True
-        return "provider" if r.get("dns_mode") == "dynamic" else "eigen"
-
-    def set_dns(self, mode):
-        if mode not in ("provider", "eigen"):
-            raise Unsupported("Onbekende stand")
-        with self.lock:
-            c = self._client()
-            cur = self._read_wan(c)
-            if not (cur.get("manual_pridns") or "").strip() or cur.get("manual_pridns") == "0.0.0.0":
-                raise Unsupported("Er staat geen eigen DNS in de router om naar terug te schakelen")
-            want = "dynamic" if mode == "provider" else "static"
-            if cur.get("dns_mode") == want:
-                return
-
-            def schrijf(dns_mode):
-                data = {k: cur[k] for k in self.DNS_KEEP if k in cur}
-                data.update({"dns_mode": dns_mode, "manual_pridns": cur.get("manual_pridns", ""), "manual_snddns": cur.get("manual_snddns", "")})
-                from urllib.parse import urlencode
-                c.request(self.DNS_FORM, "operation=write&" + urlencode(data))
-
-            try:
-                schrijf(want)
-                nu = self._read_wan(c)
-            except Exception:
-                try:
-                    schrijf(cur.get("dns_mode") or "static")   # terugzetten
-                except Exception:
-                    pass
-                raise
-            if nu.get("dns_mode") != want:
-                try:
-                    schrijf(cur.get("dns_mode") or "static")
-                except Exception:
-                    pass
-                raise RuntimeError("De router nam de wijziging niet over, de oude instelling is teruggezet")
 
     def blocked_macs(self):
         if getattr(self, "_blocked", None) is not None:
@@ -243,7 +182,6 @@ class DemoSource:
         self.t0 = time.time()
         self.toggles = {"guest": False, "iot": False}
         self.blocked = set()
-        self.dns = "eigen"
         self.reservations = {}
         self.traffic = {m: (i + 1) * 123_456_789 for i, (m, *_r) in enumerate(self.DEVICES)}
         self.last = self.t0
@@ -267,7 +205,7 @@ class DemoSource:
         return {"devices": out, "info": {"internet": "connected", "uptime": 117_597, "cpu": 0.03, "mem": 0.42, "toggles": dict(self.toggles)}}
 
     def caps(self):
-        return {"reboot": True, "reserve": True, "block": True, "dns": True,
+        return {"reboot": True, "reserve": True, "block": True,
                 "methods": ["authorize", "get_status", "reboot", "add_ipv4_reservation", "block_device"]}
 
     def reboot(self):
@@ -278,14 +216,6 @@ class DemoSource:
 
     def block(self, mac, blocked):
         (self.blocked.add if blocked else self.blocked.discard)(mac.replace(":", ""))
-
-    def get_dns(self):
-        return self.dns
-
-    def set_dns(self, mode):
-        if mode not in ("provider", "eigen"):
-            raise Unsupported("Onbekende stand")
-        self.dns = mode
 
     def blocked_macs(self):
         return set(self.blocked)

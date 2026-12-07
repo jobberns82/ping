@@ -142,13 +142,7 @@ def create_app(config=None, start_poller=True):
 
     @app.get("/api/capabilities")
     def capabilities():
-        return need_login() or jsonify(**source.caps(), dns_mode=_dns_mode())
-
-    def _dns_mode():
-        try:
-            return source.get_dns()
-        except Exception:
-            return None
+        return need_login() or jsonify(**source.caps())
 
     @app.post("/api/reboot")
     def reboot():
@@ -180,16 +174,6 @@ def create_app(config=None, start_poller=True):
         if len(mac) != 12 or not isinstance(b.get("blocked"), bool):
             return jsonify(error="Ongeldige opdracht"), 400
         return run(source.block, ":".join(mac[i:i + 2] for i in range(0, 12, 2)), b["blocked"])
-
-    @app.post("/api/dns")
-    def dns():
-        bad = need_login()
-        if bad:
-            return bad
-        mode = (request.get_json(silent=True) or {}).get("mode")
-        if mode not in ("provider", "eigen"):
-            return jsonify(error="Ongeldige stand"), 400
-        return run(source.set_dns, mode)
 
     @app.get("/api/live/<mac>")
     def live(mac):

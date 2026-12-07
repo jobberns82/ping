@@ -172,21 +172,6 @@
     var box = $('snelregels'), s = state, c = caps; box.replaceChildren();
     if (!c) { $('snel').hidden = true; return; }
     var shown = 0;
-    if (c.dns) {
-      shown++;
-      var r = el('div', 'sw'), t = el('span', null, 'DNS'); t.appendChild(el('small', null, c.dns_mode === 'provider' ? 'Van de provider' : 'Eigen DNS'));
-      var k = el('div', 'keuze');
-      [['eigen', 'Eigen'], ['provider', 'Provider']].forEach(function (m) {
-        var b = el('button', c.dns_mode === m[0] ? 'aan' : '', m[1]); b.type = 'button';
-        b.addEventListener('click', function () {
-          if (c.dns_mode === m[0]) return;
-          vraag('DNS wisselen naar ' + m[1].toLowerCase() + '?', (m[0] === 'provider' ? 'De router gebruikt dan het DNS van je provider en gaat om AdGuard heen: zonder filters, maar het internet blijft werken. ' : 'De router gebruikt dan weer je eigen DNS. ') + 'Het internet kan even haperen terwijl de router de wijziging doorvoert.', 'Wisselen')
-            .then(function (ja) { return ja ? post('api/dns', { mode: m[0] }).then(function () { c.dns_mode = m[0]; sidebar(); }) : null; }).catch(fail);
-        });
-        k.appendChild(b);
-      });
-      r.appendChild(t); r.appendChild(k); box.appendChild(r);
-    }
     if (c.reboot) {
       shown++;
       var rb = el('button', 'knop gevaar', 'Router herstarten'); rb.type = 'button';

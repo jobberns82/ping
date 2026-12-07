@@ -221,14 +221,13 @@ class ServerTests(unittest.TestCase):
         self.assertIn("ZimaOS server", [d["name"] for d in j["devices"]])
         self.assertEqual(j["totals"]["new"], 1)
 
-    def test_toggle_block_dns_reboot(self):
+    def test_block_reboot_reserve(self):
         c = login(demo_app().test_client())
         self.assertIn(c.post("/api/toggle", json={"name": "guest", "enable": True}).status_code, (404, 405))   # wifi-schakelaars bestaan niet meer
         self.assertEqual(c.post("/api/block", json={"mac": "c8:fe:0f:fd:98:eb", "blocked": True}).status_code, 200)
         self.assertEqual(c.post("/api/block", json={"mac": "kapot", "blocked": True}).status_code, 400)
-        self.assertEqual(c.post("/api/dns", json={"mode": "provider"}).status_code, 200)
-        self.assertEqual(c.get("/api/capabilities").get_json()["dns_mode"], "provider")
-        self.assertEqual(c.post("/api/dns", json={"mode": "x"}).status_code, 400)
+        self.assertIn(c.post("/api/dns", json={"mode": "provider"}).status_code, (404, 405))
+        self.assertNotIn("dns_mode", c.get("/api/capabilities").get_json())
         self.assertEqual(c.post("/api/reboot", json={}).status_code, 400)
         self.assertEqual(c.post("/api/reboot", json={"confirm": True}).status_code, 200)
         self.assertEqual(c.post("/api/reserve", json={"mac": "c8fe0ffd98eb", "ip": "999"}).status_code, 400)
