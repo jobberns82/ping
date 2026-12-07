@@ -298,7 +298,6 @@ class ServerTests(unittest.TestCase):
         h = open(os.path.join(os.path.dirname(__file__), "..", "ping", "static", "index.html")).read()
         h = re.sub(r"\?v=[0-9.]+", "", h)
         self.assertEqual(re.findall(r"\d\.\d\.\d", h), [])   # zo zie je kapotte padgegevens na een slordige vervanging
-        self.assertIn('viewBox="0 0 280 90"', h)
 
     def test_live_samples_and_fast_mode(self):
         app = demo_app()

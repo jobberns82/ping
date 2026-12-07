@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.8.1 (2026-12-07)
+
+- Het verbruik per apparaat is uit het overzicht en het detailvenster gehaald (kolom, Dag/Week/Maand en de grafiek van 14 dagen). Het totaal bovenaan blijft. De gegevens worden op de achtergrond nog bewaard.
+
 ## 0.8.0 (2026-12-07)
 
 - Live grafiek van de laatste minuut in het detailvenster van een apparaat, met download en upload. Zolang het venster openstaat vraagt Ping de router zo snel als hij aankan (maximaal elke halve seconde); daarna meet hij weer elke 3 seconden. Hooguit 10 minuten achter elkaar snel. Bovenin staat de werkelijke meetsnelheid.

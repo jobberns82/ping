@@ -152,12 +152,7 @@
     var g = el('div', 'getal');
     g.appendChild(el('span', 'd', '↓ ' + speedText(d.down_bps)));
     g.appendChild(el('span', 'u', '↑ ' + speedText(d.up_bps)));
-    g.appendChild(el('span', 'v', bytes(d[periode])));
     snel.appendChild(g); r.appendChild(snel);
-    var tot = el('div', 'tot');
-    tot.appendChild(el('b', null, bytes(d[periode])));
-    tot.appendChild(el('span', null, PER[periode][1]));
-    r.appendChild(tot);
     function openen() { openDevice(d.mac); }
     r.addEventListener('click', openen);
     r.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openen(); } });
@@ -336,9 +331,6 @@
       box.appendChild(regel('Nu', '↓ ' + speedText(d.down_bps) + '  ↑ ' + speedText(d.up_bps)));
       if (d.online_seconds != null) box.appendChild(regel('Verbonden sinds', duration(d.online_seconds)));
     }
-    box.appendChild(regel('Vandaag', bytes(d.today)));
-    box.appendChild(regel('7 dagen', bytes(d.week)));
-    box.appendChild(regel('30 dagen', bytes(d.month)));
     $('dev-fout').textContent = '';
     liveStart(d);
     var acts = $('dev-acties'); acts.replaceChildren();
@@ -373,22 +365,7 @@
       acts.appendChild(fg);
     }
     acts.hidden = !acts.childNodes.length;
-    drawChart([]);
     $('dev').showModal();
-    api('api/device/' + mac).then(function (r) { return r.json(); }).then(function (j) { if (open === mac) drawChart(j.days || []); });
-  }
-  function drawChart(days) {
-    var svg = $('dev-grafiek'), ns = 'http://www.w3.org/2000/svg'; svg.replaceChildren();
-    if (!days.length) { $('dev-van').textContent = ''; $('dev-tot').textContent = ''; return; }
-    var max = Math.max.apply(null, days.map(function (x) { return x.bytes; }).concat([1]));
-    days.forEach(function (x, i) {
-      var h = Math.max(2, x.bytes / max * 84), r = document.createElementNS(ns, 'rect');
-      r.setAttribute('x', i * 20); r.setAttribute('y', 90 - h); r.setAttribute('width', 16); r.setAttribute('height', h); r.setAttribute('rx', 3);
-      if (!x.bytes) r.setAttribute('class', 'nul');
-      var t = document.createElementNS(ns, 'title'); t.textContent = x.day + ': ' + bytes(x.bytes); r.appendChild(t);
-      svg.appendChild(r);
-    });
-    var dd = days[0].day.split('-'); $('dev-van').textContent = dd[2] + '/' + dd[1]; $('dev-tot').textContent = 'vandaag';
   }
   $('devsluit').addEventListener('click', function () { $('dev').close(); });
   $('dev').addEventListener('close', function () { open = null; liveStop(); });
@@ -440,12 +417,6 @@
     paintSort(); render();
   });
   paintSort();
-  $('periode').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    periode = b.getAttribute('data-p');
-    Array.prototype.forEach.call($('periode').children, function (c) { c.classList.toggle('aan', c === b); });
-    render();
-  });
   $('zoek').addEventListener('input', function () { zoek = this.value.trim().toLowerCase(); render(); });
 
   // ---- bewerken ----

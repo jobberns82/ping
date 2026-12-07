@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ping.css?v=0.8.0">
+<link rel="stylesheet" href="ping.css?v=0.8.1">
 <script src="theme.js"></script>
 </head>
 <body class="inlog">
@@ -96,11 +96,6 @@
             <button type="button" data-s="naam">Naam</button>
             <button type="button" data-s="ip">IP</button>
           </div>
-          <div class="seg periode" id="periode" role="tablist">
-            <button type="button" class="aan" data-p="today">Dag</button>
-            <button type="button" data-p="week">Week</button>
-            <button type="button" data-p="month">Maand</button>
-          </div>
         </div>
         <div id="lijst"></div>
         <p class="leeg" id="leeg" hidden>Geen apparaten gevonden</p>
@@ -143,9 +138,6 @@
     <div class="liverij"><span class="d" id="live-d">↓ 0 bit/s</span><span class="u" id="live-u">↑ 0 bit/s</span><span class="muted" id="live-max"></span></div>
   </div>
   <div class="regels" id="dev-regels"></div>
-  <div class="kopje sub">Laatste 14 dagen</div>
-  <svg id="dev-grafiek" class="grafiek" viewBox="0 0 280 90" preserveAspectRatio="none" aria-hidden="true"></svg>
-  <div class="grafas"><span id="dev-van"></span><span id="dev-tot"></span></div>
   <p class="error" id="dev-fout" role="alert"></p>
   <div class="dvoet acties" id="dev-acties"></div>
 </dialog>
@@ -167,6 +159,6 @@
   <div class="dvoet acties"><button type="button" id="vraag-nee">Annuleren</button><button type="button" class="primary" id="vraag-ja">Doorgaan</button></div>
 </dialog>
 
-<script src="ping.js?v=0.8.0"></script>
+<script src="ping.js?v=0.8.1"></script>
 </body>
 </html>
