@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.8.0 (2026-12-07)
+
+- Live grafiek van de laatste minuut in het detailvenster van een apparaat, met download en upload. Zolang het venster openstaat vraagt Ping de router zo snel als hij aankan (maximaal elke halve seconde); daarna meet hij weer elke 3 seconden. Hooguit 10 minuten achter elkaar snel. Bovenin staat de werkelijke meetsnelheid.
+
 ## 0.7.0 (2026-12-07)
 
 - De wifi-schakelaars (gast en IoT) van de router zijn verwijderd, samen met de opdracht erachter. Ping doet niets meer met wifi-instellingen. Herstarten, DNS, blokkeren en vaste IP's blijven.

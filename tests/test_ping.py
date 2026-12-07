@@ -300,6 +300,22 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(re.findall(r"\d\.\d\.\d", h), [])   # zo zie je kapotte padgegevens na een slordige vervanging
         self.assertIn('viewBox="0 0 280 90"', h)
 
+    def test_live_samples_and_fast_mode(self):
+        app = demo_app()
+        c = login(app.test_client())
+        po = app.config["PING_POLLER"]
+        mac = "c8fe0ffd98eb"
+        self.assertEqual(c.get("/api/live/kapot").status_code, 404)
+        for _ in range(3):
+            po.tick()
+        r = c.get("/api/live/" + mac).get_json()
+        self.assertGreaterEqual(len(r["samples"]), 3)
+        self.assertEqual(len(r["samples"][0]), 3)
+        self.assertTrue(r["fast"])
+        self.assertTrue(po.is_fast())
+        po.fast_until = 0
+        self.assertFalse(po.is_fast())
+
     def test_deco_labels(self):
         from ping.deco import conn_label
         self.assertEqual(conn_label("WIRED"), "Kabel")

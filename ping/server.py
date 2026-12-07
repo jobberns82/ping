@@ -196,6 +196,16 @@ def create_app(config=None, start_poller=True):
             return jsonify(error="Ongeldige stand"), 400
         return run(source.set_dns, mode)
 
+    @app.get("/api/live/<mac>")
+    def live(mac):
+        bad = need_login()
+        if bad:
+            return bad
+        m = norm_mac(mac)
+        if not m or m not in store.data["devices"]:
+            return jsonify(error="Onbekend apparaat"), 404
+        return jsonify(poller.watch(m))
+
     @app.post("/api/probe-wan")
     def probe_wan():
         """Alleen lezen: laat zien wat de router over zijn internetinstellingen antwoordt."""

@@ -204,3 +204,17 @@ dialog::backdrop { background: rgba(8, 10, 20, 0.55); }
 dialog { width: min(520px, calc(100vw - 32px)); }
 .dvoet > a, .dvoet > button { white-space: nowrap; }
 .uitlees { font-size: 0.72rem; white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto; background: var(--soft); border-radius: 10px; padding: 10px; margin: 10px 0 0; user-select: all; }
+
+/* ---- live ---- */
+.livekop { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
+.livekop .muted { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 0.75rem; }
+.livegrafiek { width: 100%; height: 120px; display: block; background: var(--surface); border-radius: 12px; }
+.livegrafiek polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.livegrafiek .ld { stroke: var(--accent); }
+.livegrafiek .lu { stroke: var(--up); }
+.livegrafiek line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.liverij span { white-space: nowrap; }
+.liverij { display: flex; gap: 12px; align-items: baseline; margin: 8px 0 4px; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.liverij .d { color: var(--accent); font-weight: 600; }
+.liverij .u { color: var(--up); font-weight: 600; }
+.liverij .muted { margin-left: auto; font-size: 0.72rem; }

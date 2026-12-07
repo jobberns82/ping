@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ping.css?v=0.7.0">
+<link rel="stylesheet" href="ping.css?v=0.8.0">
 <script src="theme.js"></script>
 </head>
 <body class="inlog">
@@ -137,6 +137,11 @@
 <dialog id="dev">
   <div class="dkop"><div class="dtitel"><div class="ico" id="dev-ico"></div><div><h2 id="dev-naam"></h2><span class="muted" id="dev-sub"></span></div></div>
     <button class="icoknop" id="devsluit" type="button" aria-label="Sluiten"><svg width="18" height="18"><use href="#i-close"/></svg></button></div>
+  <div id="dev-live" hidden>
+    <div class="kopje sub livekop"><span>Live, laatste minuut</span><span id="live-info" class="muted"></span></div>
+    <svg id="live-grafiek" class="livegrafiek" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="liverij"><span class="d" id="live-d">↓ 0 bit/s</span><span class="u" id="live-u">↑ 0 bit/s</span><span class="muted" id="live-max"></span></div>
+  </div>
   <div class="regels" id="dev-regels"></div>
   <div class="kopje sub">Laatste 14 dagen</div>
   <svg id="dev-grafiek" class="grafiek" viewBox="0 0 280 90" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -162,6 +167,6 @@
   <div class="dvoet acties"><button type="button" id="vraag-nee">Annuleren</button><button type="button" class="primary" id="vraag-ja">Doorgaan</button></div>
 </dialog>
 
-<script src="ping.js?v=0.7.0"></script>
+<script src="ping.js?v=0.8.0"></script>
 </body>
 </html>

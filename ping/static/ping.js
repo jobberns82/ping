@@ -277,6 +277,48 @@
   }
 
   // ---- detailvenster ----
+
+  // ---- live ----
+  var liveTimer = null, liveBusy = false, liveMac = null;
+  function liveStop() { if (liveTimer) clearInterval(liveTimer); liveTimer = null; liveMac = null; }
+  function lijn(pts, klas) {
+    var ns = 'http://www.w3.org/2000/svg', p = document.createElementNS(ns, 'polyline');
+    p.setAttribute('class', klas); p.setAttribute('points', pts.join(' ')); return p;
+  }
+  function liveDraw(r) {
+    var svg = $('live-grafiek'), nu = r.now, S = r.samples, max = 1000;   // minimaal 1 kbit/s als schaal
+    S.forEach(function (x) { max = Math.max(max, x[1], x[2]); });
+    var ns = 'http://www.w3.org/2000/svg', hoog = 120, dn = [], up = [];
+    S.forEach(function (x) {
+      var px = ((x[0] - (nu - 60)) / 60 * 600).toFixed(1);
+      dn.push(px + ',' + (hoog - 4 - x[1] / max * (hoog - 12)).toFixed(1));
+      up.push(px + ',' + (hoog - 4 - x[2] / max * (hoog - 12)).toFixed(1));
+    });
+    svg.replaceChildren();
+    [0.25, 0.5, 0.75].forEach(function (f) {
+      var l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', '0'); l.setAttribute('x2', '600'); l.setAttribute('y1', String(hoog * f)); l.setAttribute('y2', String(hoog * f));
+      svg.appendChild(l);
+    });
+    if (dn.length > 1) { svg.appendChild(lijn(dn, 'ld')); svg.appendChild(lijn(up, 'lu')); }
+    var last = S.length ? S[S.length - 1] : [0, 0, 0];
+    $('live-d').textContent = '↓ ' + speedText(last[1]); $('live-u').textContent = '↑ ' + speedText(last[2]);
+    $('live-max').textContent = 'max ' + speedText(max);
+    $('live-info').textContent = r.every ? 'meting elke ' + r.every.toFixed(1).replace('.', ',') + ' s' + (r.fast ? '' : ' (snel meten staat uit)') : '';
+  }
+  function liveStart(d) {
+    liveStop();
+    $('dev-live').hidden = !d.online;
+    if (!d.online) return;
+    liveMac = d.mac; $('live-grafiek').replaceChildren(); $('live-info').textContent = '';
+    var haal = function () {
+      if (liveBusy || liveMac !== d.mac) return;
+      liveBusy = true;
+      api('api/live/' + d.mac).then(function (r) { return r.json(); }).then(function (r) { if (liveMac === d.mac && r.samples) liveDraw(r); }).catch(function () { /* volgende ronde opnieuw */ }).finally(function () { liveBusy = false; });
+    };
+    haal(); liveTimer = setInterval(haal, 500);
+  }
+
   function openDevice(mac) {
     var d = state.devices.filter(function (x) { return x.mac === mac; })[0]; if (!d) return;
     open = mac;
@@ -298,6 +340,7 @@
     box.appendChild(regel('7 dagen', bytes(d.week)));
     box.appendChild(regel('30 dagen', bytes(d.month)));
     $('dev-fout').textContent = '';
+    liveStart(d);
     var acts = $('dev-acties'); acts.replaceChildren();
     if (caps && caps.reserve && d.ip) {
       var v = el('button', null, 'Vast IP maken'); v.type = 'button';
@@ -348,7 +391,7 @@
     var dd = days[0].day.split('-'); $('dev-van').textContent = dd[2] + '/' + dd[1]; $('dev-tot').textContent = 'vandaag';
   }
   $('devsluit').addEventListener('click', function () { $('dev').close(); });
-  $('dev').addEventListener('close', function () { open = null; });
+  $('dev').addEventListener('close', function () { open = null; liveStop(); });
   $('dev').addEventListener('click', function (e) { if (e.target === this) this.close(); });
 
   // ---- inloggen, thema, filters ----

@@ -9,6 +9,10 @@ from .util import norm_mac
 
 
 HOLD_SECONDS = 600
+FAST_INTERVAL = 0.5     # snelste tempo als er live naar een apparaat gekeken wordt
+FAST_TTL = 8.0          # zonder nieuwe vraag van de pagina gaat Ping hierna terug naar het gewone tempo
+FAST_MAX = 600.0        # hooguit 10 minuten achter elkaar snel
+LIVE_KEEP = 900         # metingen per apparaat in het geheugen
 
 
 def _netwerkfout(e):
@@ -33,6 +37,9 @@ class Poller:
         self.was_held = False
         self.hold_until = 0.0   # na uitgelogd worden niet meteen opnieuw inloggen
         self.thread = None
+        self.live = {}                   # mac -> laatste metingen (t, down, up), alleen in het geheugen
+        self.ticks = deque(maxlen=30)    # tijdstippen van geslaagde metingen
+        self.fast_until = self.fast_since = self.fast_last = 0.0
 
     def start(self):
         self.thread = threading.Thread(target=self._loop, name="poller", daemon=True)
@@ -48,9 +55,30 @@ class Poller:
             if time.time() < self.hold_until:
                 self._stop.wait(1.0)
                 continue
+            t0 = time.time()
             self.tick()
             fails = fails + 1 if self.error else 0
-            self._stop.wait(min(30.0, self.interval * (1 + fails)))
+            if self.is_fast() and not self.error:
+                self._stop.wait(max(0.05, FAST_INTERVAL - (time.time() - t0)))   # zo snel als de router aankan
+            else:
+                self._stop.wait(min(30.0, self.interval * (1 + fails)))
+
+    def is_fast(self, now=None):
+        now = now or time.time()
+        return now < self.fast_until and now - self.fast_since < FAST_MAX
+
+    def watch(self, mac, seconds=60, now=None):
+        """Een pagina kijkt live naar dit apparaat: tijdelijk sneller meten en de laatste metingen teruggeven."""
+        now = now or time.time()
+        if now - self.fast_last > 15:
+            self.fast_since = now
+        self.fast_last, self.fast_until = now, now + FAST_TTL
+        with self.lock:
+            rij = [[round(t, 2), dn, up] for (t, dn, up) in self.live.get(mac, ()) if t >= now - seconds]
+            tk = list(self.ticks)
+        gaten = [b - a for a, b in zip(tk, tk[1:])]
+        elke = sum(gaten[-10:]) / len(gaten[-10:]) if gaten else 0.0
+        return {"samples": rij, "every": round(elke, 2), "fast": self.is_fast(now), "now": round(now, 2)}
 
     def tick(self, now=None):
         now = now or time.time()
@@ -90,6 +118,10 @@ class Poller:
             self.store.dirty = True
             self.error, self.updated = "", now
             self.history.append({"t": round(now), "down": down, "up": up})
+            self.ticks.append(now)
+            for d in devices:
+                if d["online"]:
+                    self.live.setdefault(d["mac"], deque(maxlen=LIVE_KEEP)).append((now, d["down_bps"], d["up_bps"]))
         self.store.save()
 
     def rebuild(self):
