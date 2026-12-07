@@ -190,8 +190,8 @@
     if (s.deco && s.deco.enabled && s.deco.nodes && s.deco.nodes.length) {
       var kop = el('div', 'kopje sub', 'Deco\'s'); box.appendChild(kop);
       s.deco.nodes.forEach(function (n) {
-        var sig = n.signal, tekst = n.master ? 'Hoofd' : (sig == null ? 'Verbonden' : sig + ' dBm'), kl = n.master ? 'ok' : (sig == null ? 'ok' : sig < -80 ? 'fout' : sig < -70 ? 'mid' : 'ok');
-        box.appendChild(regel(n.name, n.status && n.status !== 'connected' ? 'Niet verbonden' : tekst, n.status && n.status !== 'connected' ? 'fout' : kl));
+        var weg = n.status && n.status !== 'connected';
+        box.appendChild(regel(n.name, weg ? 'Niet verbonden' : (n.master ? 'Hoofd' : 'Verbonden'), weg ? 'fout' : 'ok'));
       });
     } else if (s.deco && s.deco.enabled && s.deco.error) box.appendChild(regel('Deco\'s', 'Niet bereikbaar', 'fout'));
     var hb = el('button', 'knop', s.hold_until ? 'Verbinden' : 'Loskoppelen'); hb.type = 'button';

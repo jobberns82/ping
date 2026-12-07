@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.5.1 (2026-12-07)
+
+- Router-paneel toont bij de Deco's geen dBm meer: bij Deco's die met kabel verbonden zijn zegt die waarde niets. Alleen Hoofd, Verbonden of Niet verbonden.
+
 ## 0.5.0 (2026-12-07)
 
 - Verbinding per apparaat uit de Deco's: Kabel, Wifi 2,4/5/6 GHz, IoT of Gast. Ping leest dit elke 30 seconden (alleen lezen) en toont het in de lijst en bij Verbinding in het detailvenster.
