@@ -155,16 +155,6 @@ def create_app(config=None, start_poller=True):
         except Exception:
             return None
 
-    @app.post("/api/toggle")
-    def toggle():
-        bad = need_login()
-        if bad:
-            return bad
-        b = request.get_json(silent=True) or {}
-        if b.get("name") not in ("guest", "iot") or not isinstance(b.get("enable"), bool):
-            return jsonify(error="Ongeldige opdracht"), 400
-        return run(source.set_toggle, b["name"], b["enable"])
-
     @app.post("/api/reboot")
     def reboot():
         bad = need_login()

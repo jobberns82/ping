@@ -177,16 +177,7 @@
   function sidebar() {
     var box = $('snelregels'), s = state, c = caps; box.replaceChildren();
     if (!c) { $('snel').hidden = true; return; }
-    var tog = (s.router.toggles || {}), shown = 0;
-    [['guest', 'Gastnetwerk'], ['iot', 'IoT-netwerk']].forEach(function (t) {
-      if (c.toggles.indexOf(t[0]) === -1 || tog[t[0]] === undefined) return;
-      shown++;
-      box.appendChild(switchRij(t[1], tog[t[0]] ? 'Aan' : 'Uit', tog[t[0]], function () {
-        var nu = !tog[t[0]];
-        return vraag(t[1] + (nu ? ' aanzetten' : ' uitzetten') + '?', 'Dit past een instelling van de router aan.', nu ? 'Aanzetten' : 'Uitzetten')
-          .then(function (ja) { return ja ? post('api/toggle', { name: t[0], enable: nu }).then(tick) : null; }).catch(fail);
-      }));
-    });
+    var shown = 0;
     if (c.dns) {
       shown++;
       var r = el('div', 'sw'), t = el('span', null, 'DNS'); t.appendChild(el('small', null, c.dns_mode === 'provider' ? 'Van de provider' : 'Eigen DNS'));
@@ -216,7 +207,7 @@
 
   function routerPanel() {
     var s = state, box = $('routerregels'); box.replaceChildren();
-    box.appendChild(regel('Internet', s.router.internet === 'connected' ? 'Verbonden' : (s.router.internet || '-'), s.router.internet === 'connected' ? 'ok' : ''));
+    box.appendChild(regel('Internet toegang', s.router.internet === 'connected' ? 'Ja' : 'Nee', s.router.internet === 'connected' ? 'ok' : 'fout'));
     if (s.router.uptime != null) box.appendChild(regel('Online sinds', duration(s.router.uptime)));
     if (s.router.cpu != null) box.appendChild(regel('Processor', Math.round(s.router.cpu * 100) + '%'));
     if (s.router.mem != null) box.appendChild(regel('Geheugen', Math.round(s.router.mem * 100) + '%'));
@@ -509,7 +500,6 @@
     }
     if (c) {
       var k = $('capregels');
-      k.appendChild(regel('Gast- en IoT-netwerk', c.toggles.length ? c.toggles.map(function (t) { return t === 'guest' ? 'Gast' : t === 'iot' ? 'IoT' : t; }).join(', ') : 'Niet beschikbaar', c.toggles.length ? 'ok' : 'mid'));
       k.appendChild(regel('Router herstarten', ja(c.reboot), c.reboot ? 'ok' : 'mid'));
       k.appendChild(regel('Vaste IP\'s', ja(c.reserve), c.reserve ? 'ok' : 'mid'));
       k.appendChild(regel('Apparaten blokkeren', ja(c.block), c.block ? 'ok' : 'mid'));

@@ -21,6 +21,15 @@ def _plat(o, diep=0):
     return str(o)
 
 
+def _kort(o, n=5):
+    """Lijsten inkorten tot de eerste n items, zodat de uitlezing leesbaar blijft."""
+    if isinstance(o, dict):
+        return {k: _kort(v, n) for k, v in o.items()}
+    if isinstance(o, list):
+        return [_kort(v, n) for v in o[:n]] + ([f"... nog {len(o) - n}"] if len(o) > n else [])
+    return o
+
+
 class DecoProbe:
     def __init__(self, url, user, password):
         self.url, self.user, self.password = url, user, password
@@ -61,6 +70,18 @@ class DecoProbe:
                     out["voorbeeld"] = [_plat({k: getattr(d, k, None) for k in ("type", "signal", "ap_name", "ssid", "frequency", "hostname", "macaddr", "ipaddr", "down_speed", "up_speed", "active")}) for d in devs[:8]]
                 except Exception as e:
                     out["status"] = "fout: " + type(e).__name__ + ": " + str(e)[:120]
+                # Ruwe antwoorden (alleen lezen) om te zien welke velden jouw Deco geeft per node en per apparaat
+                import json
+                out["methoden"] = sorted(n for n in dir(c) if not n.startswith("_") and callable(getattr(c, n, None)))
+                for naam, pad, data in (
+                    ("ruw_nodes", "admin/device?form=device_list", {"operation": "read"}),
+                    ("ruw_apparaten", "admin/client?form=client_list", {"operation": "read", "params": {"device_mac": "default"}}),
+                ):
+                    try:
+                        r = c.request(pad, json.dumps(data))
+                        out[naam] = _kort(_plat(r))
+                    except Exception as e:
+                        out[naam] = "fout: " + type(e).__name__ + ": " + str(e)[:120]
             finally:
                 try:
                     c.logout()

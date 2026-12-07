@@ -89,7 +89,7 @@ class TplinkSource:
             if self.client is not None:
                 methods = sorted(m for m in dir(self.client) if not m.startswith("_") and callable(getattr(self.client, m, None)))
         return {
-            "toggles": sorted(self.toggles), "reboot": "reboot" in methods,
+            "reboot": "reboot" in methods,
             "reserve": "add_ipv4_reservation" in methods, "block": "block_device" in methods and "unblock_device" in methods, "dns": "request" in methods and self._dns_readable(),
             "methods": methods,
         }
@@ -104,26 +104,6 @@ class TplinkSource:
             return False
 
     # ---- schrijven ----
-    def set_toggle(self, name, enable):
-        if name not in self.toggles:
-            raise Unsupported("Deze router meldt geen " + name + "-netwerk")
-        with self.lock:
-            c = self._client()
-            from tplinkrouterc6u import Wifi
-            ok, errors = 0, []
-            for band in TOGGLE_BANDS[name]:
-                w = getattr(Wifi, band, None)
-                if w is None:
-                    continue
-                try:
-                    c.set_wifi(w, bool(enable))
-                    ok += 1
-                except Exception as e:
-                    errors.append(f"{band}: {type(e).__name__}")
-            if not ok:
-                raise RuntimeError("Schakelen mislukt (" + ", ".join(errors) + ")" if errors else "Schakelen niet mogelijk")
-            self.toggles[name] = bool(enable)
-
     def reboot(self):
         with self.lock:
             c = self._client()
@@ -305,13 +285,8 @@ class DemoSource:
         return {"devices": out, "info": {"internet": "connected", "uptime": 117_597, "cpu": 0.03, "mem": 0.42, "toggles": dict(self.toggles)}}
 
     def caps(self):
-        return {"toggles": sorted(self.toggles), "reboot": True, "reserve": True, "block": True, "dns": True,
-                "methods": ["authorize", "get_status", "reboot", "set_wifi", "set_ipv4_reservation"]}
-
-    def set_toggle(self, name, enable):
-        if name not in self.toggles:
-            raise Unsupported("Onbekend netwerk")
-        self.toggles[name] = bool(enable)
+        return {"reboot": True, "reserve": True, "block": True, "dns": True,
+                "methods": ["authorize", "get_status", "reboot", "add_ipv4_reservation", "block_device"]}
 
     def reboot(self):
         pass

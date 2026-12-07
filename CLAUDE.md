@@ -11,7 +11,7 @@ Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (T
 
 ## Harde regels
 
-- Wifi hoort bij de Deco's: Ping doet niets met wifi-instellingen van de Deco's.
+- Wifi hoort bij de Deco's: Ping doet niets met wifi-instellingen, niet van de Deco's en niet van de router (geen wifi-schakelaars). Ping leest alleen: status, verbinding per apparaat en internet ja/nee.
 - Elke schrijfactie naar de router (schakelaar, herstart, vast IP, blokkeren, DNS) vraagt eerst een bevestiging in de interface. Server-routes voor schrijven vragen login en JSON.
 - Schrijf-functies worden alleen getoond als `/api/capabilities` ze meldt. Nooit een knop tonen die niet kan werken.
 - Alles wat uit het netwerk komt (apparaatnamen) is onbetrouwbaar: alleen met `textContent` tonen, nooit als HTML. CSP staat geen inline script of stijl toe. Geen `style=` attributen in HTML; wel `element.style` via JavaScript.

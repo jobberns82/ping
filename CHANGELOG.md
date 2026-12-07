@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.7.0 (2026-12-07)
+
+- De wifi-schakelaars (gast en IoT) van de router zijn verwijderd, samen met de opdracht erachter. Ping doet niets meer met wifi-instellingen. Herstarten, DNS, blokkeren en vaste IP's blijven.
+- Router-paneel: Internet toegang: Ja of Nee.
+- Deco uitlezen toont nu ook de ruwe gegevens per node en per apparaat (alleen lezen), als voorbereiding op per apparaat: wifi of kabel en op welke Deco.
+
 ## 0.6.2 (2026-12-07)
 
 - De Deco's in het Router-paneel tonen per Deco of hij internet heeft: Internet (groen), Geen internet of Niet verbonden (rood).
