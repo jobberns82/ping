@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.9.3 (2026-12-07)
+
+- De kop heeft dezelfde verhoudingen als Disks: logo 34 px, titel 1,4 rem en zwaarder, ronde knoppen van 40 px zonder rand, 28 px ruimte bovenaan.
+- Favicon en logo zonder achtergrond. Het beeldmerk staat ook als SVG en als PNG van 2048 px in de map logo.
+
 ## 0.9.2 (2026-12-07)
 
 - Router herstarten is eruit, en daarmee de hele rechterkolom. De lijst gebruikt nu de volle breedte.

@@ -21,7 +21,7 @@
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; line-height: 1.4;
   background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased;
-  padding: calc(20px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); }
+  padding: calc(28px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
 [hidden] { display: none !important; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 svg { flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -33,19 +33,20 @@ button, input, select { font: inherit; color: inherit; }
 /* kop */
 .kop { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; }
 .titel { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.logo { width: 42px; height: 42px; }
-h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; }
+.logo { width: 34px; height: 34px; }
+h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
 .live { display: inline-flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--muted); margin-left: 8px; font-weight: 500; white-space: nowrap; }
 .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--online); box-shadow: 0 0 0 4px color-mix(in srgb, var(--online) 25%, transparent); }
 .live.stuk i { background: var(--bad); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 25%, transparent); }
-.rechts { display: flex; gap: 6px; }
+.rechts { display: flex; gap: 2px; align-items: center; }
+.rechts .icoknop { width: 40px; height: 40px; border-radius: 11px; }
+.rechts .icoknop svg { width: 21px; height: 21px; }
 button { border-radius: 10px; padding: 10px 15px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; white-space: nowrap; transition: border-color .15s; }
 button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; width: 100%; }
 button.primary:hover { background: var(--accent-strong); }
 .icoknop { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border-color: transparent; color: var(--muted); }
 .icoknop:hover { color: var(--text); background: var(--hover); border-color: transparent; }
-.icoknop.rand { border-color: var(--line); background: var(--card); }
 .melding { background: var(--warn-soft); color: var(--warn); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.9rem; }
 
 /* tegels */
