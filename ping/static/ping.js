@@ -224,7 +224,7 @@
       var kop = el('div', 'kopje sub', 'Deco\'s'); box.appendChild(kop);
       s.deco.nodes.forEach(function (n) {
         var weg = n.status && n.status !== 'connected';
-        box.appendChild(regel(n.name, weg ? 'Niet verbonden' : (n.master ? 'Hoofd' : 'Verbonden'), weg ? 'fout' : 'ok'));
+        box.appendChild(regel(n.name, weg ? 'Niet verbonden' : (n.internet ? 'Internet' : 'Geen internet'), weg || !n.internet ? 'fout' : 'ok'));
       });
     } else if (s.deco && s.deco.enabled && s.deco.error) box.appendChild(regel('Deco\'s', 'Niet bereikbaar', 'fout'));
     var hb = el('button', 'knop', s.hold_until ? 'Verbinden' : 'Loskoppelen'); hb.type = 'button';

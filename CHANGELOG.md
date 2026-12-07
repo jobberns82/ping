@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.6.2 (2026-12-07)
+
+- De Deco's in het Router-paneel tonen per Deco of hij internet heeft: Internet (groen), Geen internet of Niet verbonden (rood).
+
 ## 0.6.1 (2026-12-07)
 
 - Ping gebruikt nu veel meer van de breedte van het scherm (tot 1760 px, was 1240 px), met een iets bredere zijkolom.

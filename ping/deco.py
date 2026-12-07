@@ -127,7 +127,8 @@ class DecoSource:
             for d in list(getattr(st, "devices", []) or []):
                 t = getattr(d, "type", None)
                 conn[norm_mac(getattr(d, "macaddr", ""))] = conn_label(getattr(t, "name", t))
-            nl = [{"name": n.name, "master": bool(getattr(n, "is_main_router", False)), "status": str(getattr(n, "status", "") or "")} for n in nodes]
+            nl = [{"name": n.name, "master": bool(getattr(n, "is_main_router", False)), "status": str(getattr(n, "status", "") or ""),
+                   "internet": str(getattr(n, "internet_status", "") or "").lower() in ("online", "connected")} for n in nodes]
             with self.lock:
                 self.conn, self.nodes, self.error, self.ok = conn, nl, "", True
         except Exception as e:
@@ -154,6 +155,6 @@ class DemoDeco:
     def view(self):
         return {"enabled": True, "ok": True, "error": "",
                 "conn": self._conn(),
-                "nodes": [{"name": "Living Room", "master": True, "status": "connected"},
-                          {"name": "Office", "master": False,  "status": "connected"},
-                          {"name": "Zolder", "master": False,  "status": "connected"}]}
+                "nodes": [{"name": "Living Room", "master": True, "status": "connected", "internet": True},
+                          {"name": "Office", "master": False, "status": "connected", "internet": True},
+                          {"name": "Zolder", "master": False, "status": "connected", "internet": True}]}
