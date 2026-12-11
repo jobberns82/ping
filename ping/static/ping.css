@@ -89,9 +89,16 @@ button.primary:hover { background: var(--accent-strong); }
 
 /* inloggen */
 body.inlog .wrap { min-height: calc(100vh - 40px); display: flex; align-items: center; justify-content: center; padding-bottom: 10vh; }
-.inlogkaart { width: min(380px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); text-align: center; }
-.inlogLogo { width: 64px; height: 64px; margin-bottom: 8px; }
+.inlogwrap { width: min(460px, 100%); }
+.inlogkaart { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 38px 34px; box-shadow: var(--shadow); text-align: center; }
+.inlogtitel { justify-content: center; gap: 12px; }
+.inlogtitel .logo { width: 38px; height: 38px; }
 .inlogkaart form { text-align: left; margin-top: 18px; }
+.login-voet { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.loginversie { font-size: 0.78rem; color: var(--muted); opacity: .8; font-variant-numeric: tabular-nums; }
+.thema { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.thema button { border: 0; background: transparent; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: .78rem; color: var(--muted); cursor: pointer; }
+.thema button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0; }
 label input { display: block; width: 100%; margin-top: 6px; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 1rem; }
 label input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }

@@ -324,6 +324,7 @@
     $('inlog').hidden = true; $('app').hidden = false;
     tick(); clearInterval(timer); timer = setInterval(tick, 3000);
   }
+  fetch('api/version').then(function (r) { return r.json(); }).then(function (j) { if (j && j.version) $('loginVersie').textContent = 'Ping ' + j.version; }).catch(function () { /* niet erg */ });
   function showLogin() {
     clearInterval(timer);
     document.body.classList.add('inlog');
@@ -338,14 +339,18 @@
       .catch(function () { $('loginfout').textContent = 'Geen verbinding'; });
   });
 
-  function setTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('ping-thema', t); } catch (e) { /* niet erg */ }
+  function themaWeergave() {
+    var t = document.documentElement.getAttribute('data-theme'), m = window.pingThema.modus();
     $('themaicoon').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
+    document.querySelectorAll('.thema button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === m); });
   }
-  setTheme(document.documentElement.getAttribute('data-theme'));
+  window.addEventListener('ping-thema', themaWeergave);
+  themaWeergave();
+  document.querySelectorAll('.thema').forEach(function (box) {
+    box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) window.pingThema.zet(b.dataset.t); });
+  });
   $('themaknop').addEventListener('click', function () {
-    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    window.pingThema.zet(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   });
 
   function setFilter(f) {

@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ping.css?v=0.9.3">
+<link rel="stylesheet" href="ping.css?v=0.9.4">
 <script src="theme.js"></script>
 </head>
 <body class="inlog">
@@ -50,16 +50,18 @@
 </defs></svg>
 
 <div class="wrap">
-  <section id="inlog" class="inlogkaart">
-    <img class="inlogLogo" src="logo.svg" alt="">
-    <h1>Ping</h1>
-    <form id="loginform" autocomplete="on">
-      <label>Gebruikersnaam<input id="user" name="username" autocomplete="username" required></label>
-      <label>Wachtwoord<input id="pass" name="password" type="password" autocomplete="current-password" required></label>
-      <p class="error" id="loginfout" role="alert"></p>
-      <button class="primary" type="submit">Inloggen</button>
-    </form>
-  </section>
+  <div id="inlog" class="inlogwrap">
+    <section class="inlogkaart">
+      <div class="titel inlogtitel"><img class="logo" src="logo.svg" alt=""><h1>Ping</h1></div>
+      <form id="loginform" autocomplete="on">
+        <label>Gebruikersnaam<input id="user" name="username" autocomplete="username" required></label>
+        <label>Wachtwoord<input id="pass" name="password" type="password" autocomplete="current-password" required></label>
+        <p class="error" id="loginfout" role="alert"></p>
+        <button class="primary" type="submit">Inloggen</button>
+      </form>
+    </section>
+    <div class="login-voet"><span class="loginversie" id="loginVersie"></span><div class="thema"><button data-t="auto" title="Volgt de systeeminstelling">Auto</button><button data-t="light" title="Licht">&#9728;&#xfe0e;</button><button data-t="dark" title="Donker">&#9790;</button></div></div>
+  </div>
 
   <main id="app" hidden>
     <header class="kop">
@@ -144,6 +146,6 @@
   <div class="dvoet acties"><button type="button" id="vraag-nee">Annuleren</button><button type="button" class="primary" id="vraag-ja">Doorgaan</button></div>
 </dialog>
 
-<script src="ping.js?v=0.9.3"></script>
+<script src="ping.js?v=0.9.4"></script>
 </body>
 </html>

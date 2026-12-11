@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.9.4 (2026-12-11)
+
+- Loginscherm: logo en naam naast elkaar in het venster, versienummer en Auto/licht/donker-schakelaar eronder. Dag en nacht heeft nu ook een Auto-stand die het apparaat volgt.
+
 ## 0.9.3 (2026-12-07)
 
 - De kop heeft dezelfde verhoudingen als Disks: logo 34 px, titel 1,4 rem en zwaarder, ronde knoppen van 40 px zonder rand, 28 px ruimte bovenaan.
