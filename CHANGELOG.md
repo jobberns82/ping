@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.9.5 (2026-12-17)
+
+- Vast IP maken werkt weer: Ping riep de bibliotheek verkeerd aan (de melding "missing 1 required positional argument: 'ipaddr'"). Nu met MAC en IP apart, zoals de bibliotheek het verwacht. Bestaat er al een reservering voor het apparaat, dan wordt die eerst verwijderd en daarna opnieuw toegevoegd.
+
 ## 0.9.4 (2026-12-11)
 
 - Loginscherm: logo en naam naast elkaar in het venster, versienummer en Auto/licht/donker-schakelaar eronder. Dag en nacht heeft nu ook een Auto-stand die het apparaat volgt.

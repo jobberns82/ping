@@ -321,6 +321,25 @@ class ServerTests(unittest.TestCase):
         self.assertIn(c.post("/api/probe-deco", json={}).status_code, (404, 405))
         self.assertIn(c.post("/api/probe-wan", json={}).status_code, (404, 405))
 
+    def test_vast_ip_roept_bibliotheek_goed_aan(self):
+        from ping.router import TplinkSource
+
+        class Res:
+            def __init__(self, mac): self.macaddress = mac
+
+        class Fake:
+            def __init__(self, bestaand): self.bestaand, self.calls = bestaand, []
+            def get_ipv4_reservations(self): return self.bestaand
+            def add_ipv4_reservation(self, macaddr, ipaddr, comment="", enable=True): self.calls.append(("add", macaddr, ipaddr))
+            def delete_ipv4_reservation(self, macaddr): self.calls.append(("delete", macaddr))
+
+        for bestaand, verwacht in [([], [("add", "AA-BB-CC-DD-EE-FF", "192.168.2.50")]),
+                                   ([Res("AA-BB-CC-DD-EE-FF")], [("delete", "AA-BB-CC-DD-EE-FF"), ("add", "AA-BB-CC-DD-EE-FF", "192.168.2.50")])]:
+            src = TplinkSource("http://x", "admin", "x")
+            src.client = Fake(bestaand)
+            src.reserve("aa:bb:cc:dd:ee:ff", "192.168.2.50")
+            self.assertEqual(src.client.calls, verwacht)
+
     def test_import_from_peek(self):
         c = login(demo_app().test_client())
         r = c.post("/api/import-peek", json={}).get_json()

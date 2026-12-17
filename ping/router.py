@@ -95,26 +95,22 @@ class TplinkSource:
 
     # ---- schrijven ----
     def reserve(self, mac, ip):
+        """Vast IP: de bibliotheek heeft add_ipv4_reservation(macaddr, ipaddr, comment, enable) en
+        delete_ipv4_reservation(macaddr). Bestaat er al een reservering voor dit apparaat, dan
+        wordt die eerst verwijderd en daarna opnieuw toegevoegd (alles onder één slot)."""
         with self.lock:
             c = self._client()
-            try:
-                from tplinkrouterc6u import IPv4Reservation
-            except ImportError:
+            if not hasattr(c, "add_ipv4_reservation"):
                 raise Unsupported("Vaste IP's worden door deze bibliotheekversie niet ondersteund")
-            res = IPv4Reservation(mac.upper().replace(":", "-"), ip, "", True)
+            dash = mac.upper().replace(":", "-")
             existing = []
             if hasattr(c, "get_ipv4_reservations"):
-                try:
-                    existing = list(c.get_ipv4_reservations() or [])
-                except Exception:
-                    existing = []
-            mine = [r for r in existing if _mac12(getattr(r, "macaddress", "")) == _mac12(mac)]
-            if mine and hasattr(c, "update_ipv4_reservation"):
-                c.update_ipv4_reservation(res)
-            elif hasattr(c, "add_ipv4_reservation"):
-                c.add_ipv4_reservation(res)
-            else:
-                raise Unsupported("Vaste IP's worden door deze bibliotheekversie niet ondersteund")
+                existing = list(c.get_ipv4_reservations() or [])
+            if any(_mac12(getattr(r, "macaddress", "")) == _mac12(mac) for r in existing):
+                if not hasattr(c, "delete_ipv4_reservation"):
+                    raise Unsupported("Een bestaand vast IP aanpassen wordt door deze bibliotheekversie niet ondersteund")
+                c.delete_ipv4_reservation(dash)
+            c.add_ipv4_reservation(dash, ip)
 
     def block(self, mac, blocked):
         with self.lock:
