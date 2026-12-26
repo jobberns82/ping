@@ -16,7 +16,10 @@ import io
 import re
 import time
 from .store import Store
+from .tfa import DEVICE_DAYS, Tfa
 
+DEVICE_COOKIE = "ping_apparaat"
+WRONG_CODE = "De code klopt niet. Probeer de nieuwe code."
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
@@ -31,6 +34,7 @@ def create_app(config=None, start_poller=True):
     app = Flask(__name__, static_folder=None)
     store = Store(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir)
     auth = Auth(None if cfg.demo and not os.environ.get("DATA_DIR") else cfg.data_dir, cfg.user, cfg.password)
+    tfa = Tfa(None if cfg.demo and not os.environ.get("DATA_DIR") else os.path.join(cfg.data_dir, "tfa.json"))
     peek = PeekClient(cfg.peek_url, cfg.peek_user, cfg.peek_password)
     if cfg.demo:
         source = DemoSource()
@@ -42,7 +46,7 @@ def create_app(config=None, start_poller=True):
     poller = Poller(source, store, peek, cfg.poll_seconds, cfg.peek_refresh, oui=oui)
     if cfg.demo:
         _seed_demo(poller, store)
-    app.config.update(PING_SOURCE=source, PING_OUI=oui, PING_CFG=cfg, PING_AUTH=auth, PING_POLLER=poller, PING_PEEK=peek, PING_STORE=store)
+    app.config.update(PING_SOURCE=source, PING_OUI=oui, PING_CFG=cfg, PING_AUTH=auth, PING_TFA=tfa, PING_POLLER=poller, PING_PEEK=peek, PING_STORE=store)
     if start_poller:
         poller.start()
         if not cfg.demo:
@@ -89,13 +93,66 @@ def create_app(config=None, start_poller=True):
         if wait:
             return jsonify(error=f"Te veel pogingen, probeer het over {wait} seconden opnieuw"), 429, {"Retry-After": str(wait)}
         b = request.get_json(silent=True) or {}
-        if auth.check(str(b.get("user", "")), str(b.get("password", ""))):
-            auth.ok(ip)
-            resp = make_response(jsonify(ok=True))
-            resp.set_cookie(COOKIE, auth.token(), max_age=SESSION_SECONDS, httponly=True, samesite="Lax", secure=secure())
-            return resp
-        auth.fail(ip)
-        return jsonify(error="Gebruikersnaam of wachtwoord klopt niet"), 401
+        if not auth.check(str(b.get("user", "")), str(b.get("password", ""))):
+            auth.fail(ip)
+            return jsonify(error="Gebruikersnaam of wachtwoord klopt niet"), 401
+        remember = False
+        if tfa.enabled and not tfa.device_ok(request.cookies.get(DEVICE_COOKIE)):
+            if not b.get("code"):
+                return jsonify(error="Vul de code uit je authenticator-app in", need2fa=True), 401
+            if auth.codes_blocked():
+                return jsonify(error="Te veel foute codes. Wacht een kwartier"), 429
+            if not tfa.check(b.get("code")):
+                auth.code_fail(ip)
+                return jsonify(error=WRONG_CODE, need2fa=True), 401
+            remember = b.get("remember") is True
+        auth.ok(ip)
+        resp = make_response(jsonify(ok=True))
+        resp.set_cookie(COOKIE, auth.token(), max_age=SESSION_SECONDS, httponly=True, samesite="Lax", secure=secure())
+        if remember:
+            resp.set_cookie(DEVICE_COOKIE, tfa.device_cookie(), max_age=DEVICE_DAYS * 86400, httponly=True, samesite="Strict", secure=secure())
+        return resp
+
+    @app.post("/api/tfa/start")
+    def tfa_start():
+        bad = need_login()
+        if bad:
+            return bad
+        try:
+            return jsonify(secret=tfa.start(), user=cfg.user)
+        except ValueError as e:
+            return jsonify(error=str(e)), 409
+
+    @app.post("/api/tfa/aan")
+    def tfa_on():
+        bad = need_login()
+        if bad:
+            return bad
+        try:
+            codes = tfa.enable((request.get_json(silent=True) or {}).get("code"))
+        except ValueError as e:
+            return jsonify(error=str(e)), 409
+        return jsonify(ok=True, herstel=codes) if codes else (jsonify(error=WRONG_CODE), 400)
+
+    @app.post("/api/tfa/uit")
+    def tfa_off():
+        """Uitzetten vraagt opnieuw het wachtwoord én een code of herstelcode."""
+        bad = need_login()
+        if bad:
+            return bad
+        b = request.get_json(silent=True) or {}
+        ip = client_ip()
+        if auth.blocked_for(ip) or auth.codes_blocked():
+            return jsonify(error="Te veel pogingen. Wacht even"), 429
+        if not tfa.enabled:
+            return jsonify(error="Tweestapsverificatie staat niet aan"), 409
+        if not (auth.check(cfg.user, str(b.get("password", ""))) and tfa.check(b.get("code"))):
+            auth.code_fail(ip)
+            return jsonify(error="Wachtwoord of code klopt niet"), 403
+        tfa.disable()
+        resp = make_response(jsonify(ok=True))
+        resp.delete_cookie(DEVICE_COOKIE)
+        return resp
 
     @app.post("/api/logout")
     def logout():
@@ -107,7 +164,7 @@ def create_app(config=None, start_poller=True):
     def me():
         if not logged_in():
             return jsonify(error="Niet ingelogd"), 401
-        return jsonify(user=cfg.user)
+        return jsonify(user=cfg.user, tfa=tfa.enabled)
 
     @app.get("/api/state")
     def state():

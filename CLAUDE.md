@@ -23,8 +23,8 @@ Opvolger van Route. Netwerkoverzicht en routerbediening voor het thuisnetwerk (T
 
 ## Structuur
 
-- `ping/server.py`: Flask-app en API. `ping/router.py`: router (TplinkSource) en demo (DemoSource). `ping/poller.py`: pollt elke 3 s. `ping/peek.py`: namen uit Peek. `ping/oui.py`: fabrikantenlijst. `ping/merge.py`: samenvoegen. `ping/usage.py`: verbruik per dag. `ping/store.py`: JSON-opslag. `ping/auth.py`: login.
-- `ping/static/`: `index.html`, `ping.css`, `ping.js`, `theme.js`, iconen en logo.
+- `ping/server.py`: Flask-app en API. `ping/router.py`: router (TplinkSource) en demo (DemoSource). `ping/poller.py`: pollt elke 3 s. `ping/peek.py`: namen uit Peek. `ping/oui.py`: fabrikantenlijst. `ping/merge.py`: samenvoegen. `ping/usage.py`: verbruik per dag. `ping/store.py`: JSON-opslag. `ping/auth.py`: login. `ping/tfa.py`: tweestapsverificatie (zelfde module als Gate; `tfa.json` in de datamap).
+- `ping/static/`: `index.html`, `ping.css`, `ping.js`, `theme.js`, `tweestaps.js` (venster, gelijk aan Medit), `qr.js` (gelijk aan Gate), iconen en logo.
 - `tests/test_ping.py`: tests (`python -m unittest discover -s tests`).
 - `deploy/docker-compose.yml`, `Dockerfile`, `VERSION`.
 

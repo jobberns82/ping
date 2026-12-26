@@ -8,7 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="ping.css?v=0.9.5">
+<link rel="stylesheet" href="ping.css?v=0.10.0">
 <script src="theme.js"></script>
 </head>
 <body class="inlog">
@@ -56,6 +56,11 @@
       <form id="loginform" autocomplete="on">
         <label>Gebruikersnaam<input id="user" name="username" autocomplete="username" required></label>
         <label>Wachtwoord<input id="pass" name="password" type="password" autocomplete="current-password" required></label>
+        <div id="codeveld" hidden>
+          <label>Code uit je authenticator-app<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" spellcheck="false"></label>
+          <label class="tfa-onthoud"><input id="onthoud" type="checkbox" checked> Onthoud dit apparaat 30 dagen</label>
+          <p class="tfa-hint">Geen toegang tot je telefoon? Vul een herstelcode in.</p>
+        </div>
         <p class="error" id="loginfout" role="alert"></p>
         <button class="primary" type="submit">Inloggen</button>
       </form>
@@ -109,6 +114,9 @@
 <dialog id="inst">
   <div class="dkop"><h2>Instellingen</h2><button class="icoknop" id="instsluit" type="button" aria-label="Sluiten"><svg width="18" height="18"><use href="#i-close"/></svg></button></div>
   <div class="regels" id="instregels"></div>
+  <div class="kopje sub">Inloggen</div>
+  <div class="regels" id="tfaregels"></div>
+  <div class="dvoet"><button type="button" id="tfaknop"></button></div>
   <div class="kopje sub">Namen en fabrikanten</div>
   <div class="regels" id="naamregels"></div>
   <p class="hint" id="naamhint"></p>
@@ -146,6 +154,8 @@
   <div class="dvoet acties"><button type="button" id="vraag-nee">Annuleren</button><button type="button" class="primary" id="vraag-ja">Doorgaan</button></div>
 </dialog>
 
-<script src="ping.js?v=0.9.5"></script>
+<script src="qr.js?v=0.10.0"></script>
+<script src="tweestaps.js?v=0.10.0"></script>
+<script src="ping.js?v=0.10.0"></script>
 </body>
 </html>

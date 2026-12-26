@@ -223,4 +223,19 @@ dialog { width: min(520px, calc(100vw - 32px)); }
 .liverij .u { color: var(--up); font-weight: 600; }
 .liverij .muted { margin-left: auto; font-size: 0.72rem; }
 .hint:empty { display: none; }
-#instregels .knop { margin-bottom: 16px; }
+#instregels .knop { margin-bottom: 0; }
+
+/* ---- tweestapsverificatie ---- */
+.tfa-dlg { box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; margin: auto; padding: 22px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; }
+.tfa-dlg::backdrop { background: rgba(0, 0, 0, .6); }
+.tfa-dlg .tfa-titel { margin: 0 0 10px; padding: 0; font-size: 1.05rem; font-weight: 650; }
+.tfa-dlg .tfa-uitleg { margin: 0; font-size: .92rem; line-height: 1.5; color: var(--muted); }
+.tfa-dlg .tfa-veld { display: block; margin-top: 14px; font-size: .85rem; color: var(--muted); }
+.tfa-dlg .tfa-veld input { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; }
+.tfa-dlg .tfa-fout { margin: 10px 0 0; font-size: .88rem; color: var(--bad); } .tfa-dlg .tfa-fout:empty { display: none; }
+.tfa-dlg .tfa-knoppen { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; } .tfa-dlg .tfa-knoppen button { width: auto; margin: 0; }
+.tfa-qr { width: 188px; height: 188px; margin: 14px auto 6px; border-radius: 8px; overflow: hidden; background: #fff; } .tfa-qr svg { stroke: none; display: block; width: 100%; height: 100%; }
+.tfa-dlg .tfa-sleutel { margin: 0; font: 13px ui-monospace, Menlo, monospace; text-align: center; word-break: break-all; user-select: all; }
+.tfa-herstel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 12px; padding: 12px; font: 14px ui-monospace, Menlo, monospace; text-align: center; border: 1px solid var(--line); border-radius: 9px; user-select: all; }
+.tfa-onthoud { display: flex !important; align-items: center; gap: 8px; margin: 12px 0 0 !important; font-size: .88rem; } .tfa-onthoud input { width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+.tfa-hint { margin: 10px 0 0; font-size: .84rem; line-height: 1.45; color: var(--muted); }

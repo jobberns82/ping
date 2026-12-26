@@ -9,6 +9,7 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 COOKIE = "ping_session"
 SESSION_SECONDS = 30 * 24 * 3600
+CODE_WINDOW, CODE_TRIES = 15 * 60, 10  # foute codes per kwartier, voor alle adressen samen
 
 
 def _sha(s):
@@ -37,6 +38,7 @@ class Auth:
                     pass
         self.ser = URLSafeTimedSerializer(key, salt="ping-sessie")
         self.fails = {}
+        self.code_fails = []
 
     def check(self, user, password):
         a = hmac.compare_digest(_sha(user), self.user_hash)
@@ -67,6 +69,16 @@ class Auth:
         self.fails[ip] = (0, now + 60) if n >= 5 else (n, until)
         if len(self.fails) > 500:
             self.fails.clear()
+
+    # Een code heeft maar 6 cijfers, dus foute codes tellen ook mee over alle adressen samen
+    def codes_blocked(self, now=None):
+        now = now or time.time()
+        self.code_fails = [t for t in self.code_fails if now - t < CODE_WINDOW]
+        return len(self.code_fails) >= CODE_TRIES
+
+    def code_fail(self, ip, now=None):
+        self.code_fails.append(now or time.time())
+        self.fail(ip, now)
 
     def ok(self, ip):
         self.fails.pop(ip, None)

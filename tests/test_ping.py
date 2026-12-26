@@ -16,6 +16,7 @@ from ping.poller import Poller
 from ping.router import DemoSource, Unsupported
 from ping.server import create_app
 from ping.store import Store
+from ping.tfa import STEP, Tfa, code_for
 from ping.usage import Usage
 from ping.util import guess_icon, is_private_mac, norm_mac
 
@@ -164,6 +165,85 @@ class AuthTests(unittest.TestCase):
         self.assertGreater(a.blocked_for("1.2.3.4"), 0)
         a.ok("1.2.3.4")
         self.assertEqual(a.blocked_for("1.2.3.4"), 0)
+
+
+class TfaTests(unittest.TestCase):
+    PW = {"user": "demo", "password": "demodemo"}
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.app = demo_app()
+        self.tfa = self.app.config["PING_TFA"]
+        self.tfa.path = os.path.join(self.dir.name, "tfa.json")
+        self.c = login(self.app.test_client())
+
+    def enable(self):
+        secret = self.c.post("/api/tfa/start", json={}).get_json()["secret"]
+        self.code = code_for(secret, int(time.time() // STEP))
+        r = self.c.post("/api/tfa/aan", json={"code": self.code})
+        self.assertEqual(r.status_code, 200)
+        self.herstel = r.get_json()["herstel"]
+        self.assertEqual(len(self.herstel), 8)
+
+    def try_login(self, c=None, **extra):
+        return (c or self.app.test_client()).post("/api/login", json={**self.PW, **extra})
+
+    def test_rfc_vector(self):
+        self.assertEqual(code_for("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59 // 30), "287082")
+
+    def test_needs_login(self):
+        for p in ("start", "aan", "uit"):
+            self.assertEqual(self.app.test_client().post("/api/tfa/" + p, json={}).status_code, 401)
+
+    def test_wrong_code_does_not_enable(self):
+        self.c.post("/api/tfa/start", json={})
+        self.assertEqual(self.c.post("/api/tfa/aan", json={"code": "abc"}).status_code, 400)
+        self.assertFalse(self.c.get("/api/me").get_json()["tfa"])
+
+    def test_login_needs_code(self):
+        self.enable()
+        c = self.app.test_client()
+        r = self.try_login(c)
+        self.assertEqual((r.status_code, r.get_json()["need2fa"]), (401, True))
+        self.assertEqual(c.get("/api/state").status_code, 401)
+        self.assertNotIn("need2fa", c.post("/api/login", json={"user": "demo", "password": "fout"}).get_json())
+        self.assertEqual(self.try_login(code=self.code).status_code, 401)   # al gebruikt bij het aanzetten
+        self.assertEqual(self.try_login(code=self.herstel[0].upper()).status_code, 200)
+        self.assertEqual(self.try_login(code=self.herstel[0]).status_code, 401)   # herstelcode werkt één keer
+
+    def test_remember_device(self):
+        self.enable()
+        c = self.app.test_client()
+        self.assertEqual(self.try_login(c, code=self.herstel[0], remember=True).status_code, 200)
+        c.post("/api/logout")
+        self.assertEqual(self.try_login(c).status_code, 200)
+        c.set_cookie("ping_apparaat", "rommel")
+        self.assertEqual(self.try_login(c).status_code, 401)
+
+    def test_disable(self):
+        self.enable()
+        self.assertEqual(self.c.post("/api/tfa/uit", json={"password": "fout", "code": self.herstel[0]}).status_code, 403)
+        self.assertEqual(self.c.post("/api/tfa/uit", json={"password": "demodemo", "code": "000"}).status_code, 403)
+        self.assertEqual(self.c.post("/api/tfa/uit", json={"password": "demodemo", "code": self.herstel[0]}).status_code, 200)
+        self.assertFalse(os.path.exists(self.tfa.path))
+        self.assertEqual(self.try_login().status_code, 200)
+
+    def test_too_many_wrong_codes(self):
+        self.enable()
+        for i in range(10):
+            r = self.app.test_client().post("/api/login", json={**self.PW, "code": "x"}, headers={"X-Forwarded-For": f"10.0.0.{i}"})
+            self.assertEqual(r.status_code, 401)
+        self.assertEqual(self.try_login(code=self.herstel[0]).status_code, 429)
+
+    def test_survives_restart_and_broken_file_stops(self):
+        self.enable()
+        self.assertTrue(Tfa(self.tfa.path).enabled)
+        self.assertEqual(os.stat(self.tfa.path).st_mode & 0o777, 0o600)
+        with open(self.tfa.path, "w") as f:
+            f.write("{")
+        with self.assertRaises(SystemExit):
+            Tfa(self.tfa.path)
 
 
 class PeekTests(unittest.TestCase):

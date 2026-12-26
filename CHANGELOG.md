@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.10.0 (2026-12-26)
+
+- Tweestapsverificatie met een code uit een authenticator-app (bijvoorbeeld Wachtwoorden op de iPhone). Aan en uit te zetten bij Instellingen, met 8 herstelcodes die elk één keer werken.
+- Inloggen vraagt na het wachtwoord om de code. Met "Onthoud dit apparaat" is die op dat apparaat 30 dagen niet nodig.
+- Na 10 foute codes in een kwartier accepteert Ping een tijdje geen codes meer.
+- Geen telefoon en geen herstelcodes meer: verwijder `tfa.json` uit de datamap en herstart de container.
+
 ## 0.9.5 (2026-12-17)
 
 - Vast IP maken werkt weer: Ping riep de bibliotheek verkeerd aan (de melding "missing 1 required positional argument: 'ipaddr'"). Nu met MAC en IP apart, zoals de bibliotheek het verwacht. Bestaat er al een reservering voor het apparaat, dan wordt die eerst verwijderd en daarna opnieuw toegevoegd.

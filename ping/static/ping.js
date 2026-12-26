@@ -325,17 +325,26 @@
     tick(); clearInterval(timer); timer = setInterval(tick, 3000);
   }
   fetch('api/version').then(function (r) { return r.json(); }).then(function (j) { if (j && j.version) $('loginVersie').textContent = 'Ping ' + j.version; }).catch(function () { /* niet erg */ });
+  function codeVeld(aan) { $('codeveld').hidden = !aan; $('code').required = aan; $('code').value = ''; }
   function showLogin() {
     clearInterval(timer);
+    codeVeld(false);
     document.body.classList.add('inlog');
     $('app').hidden = true; $('inlog').hidden = false;
   }
   $('loginform').addEventListener('submit', function (e) {
     e.preventDefault();
     $('loginfout').textContent = '';
-    api('api/login', { method: 'POST', body: JSON.stringify({ user: $('user').value, password: $('pass').value }) })
+    var body = { user: $('user').value, password: $('pass').value };
+    if (!$('codeveld').hidden) { body.code = $('code').value; body.remember = $('onthoud').checked; }
+    api('api/login', { method: 'POST', body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
-      .then(function (a) { if (a[0]) { $('pass').value = ''; showApp(); } else $('loginfout').textContent = a[1].error || 'Inloggen mislukt'; })
+      .then(function (a) {
+        if (a[0]) { $('pass').value = ''; codeVeld(false); showApp(); return; }
+        var eerste = a[1].need2fa && $('codeveld').hidden;   // wachtwoord klopt: nu pas om de code vragen, zonder foutmelding
+        if (a[1].need2fa) { codeVeld(true); $('code').value = ''; $('code').focus(); }
+        if (!eerste) $('loginfout').textContent = a[1].error || 'Inloggen mislukt';
+      })
       .catch(function () { $('loginfout').textContent = 'Geen verbinding'; });
   });
 
@@ -433,6 +442,27 @@
       acts.appendChild(im);
     }
   }
+  // ---- tweestapsverificatie ----
+  var tfaAan = false;
+  var tfaVenster = window.tweestaps({
+    start: function () {
+      return post('api/tfa/start').then(function (r) {
+        var uri = 'otpauth://totp/Ping:' + encodeURIComponent(r.user) + '?secret=' + r.secret + '&issuer=Ping';
+        return { secret: r.secret, qr: qrSvg(uri) };
+      });
+    },
+    aan: function (code) { return post('api/tfa/aan', { code: code }); },
+    uit: function (wachtwoord, code) { return post('api/tfa/uit', { password: wachtwoord, code: code }); },
+    klas: { ja: 'primary' }
+  });
+  function tfaStand() {
+    return api('api/me').then(function (r) { return r.json(); }).then(function (j) {
+      tfaAan = j.tfa === true;
+      $('tfaregels').replaceChildren(regel('Tweestapsverificatie', tfaAan ? 'Aan' : 'Uit', tfaAan ? 'ok' : ''));
+      $('tfaknop').textContent = tfaAan ? 'Tweestapsverificatie uitzetten' : 'Tweestapsverificatie aanzetten';
+    });
+  }
+  $('tfaknop').addEventListener('click', function () { tfaVenster(tfaAan).then(tfaStand).catch(fail); });
   function ja(v) { return v ? 'Ja' : 'Nee'; }
   $('instknop').addEventListener('click', function () {
     var s = state; $('instregels').replaceChildren();
@@ -448,6 +478,7 @@
       b.appendChild(hb);
     }
     fillNames();
+    tfaStand().catch(fail);
     $('inst').showModal();
   });
   $('instsluit').addEventListener('click', function () { $('inst').close(); });
